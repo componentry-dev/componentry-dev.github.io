@@ -18,7 +18,7 @@
 var CBGate = (function () {
   'use strict';
 
-  var VERIFIER = '';
+  var VERIFIER = 'pbkdf2-sha256$600000$irq0G2uuYD20zuY1c6vXnw==$PCGGkfDs8xjda6Xfn0R3QyNgcTf4urEEKqJ+yoqUjqQ=';
 
   var KEY = 'componentry.gate.v1';
   /* OWASP's figure for PBKDF2-HMAC-SHA256. About half a second per try on a
