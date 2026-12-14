@@ -1,12 +1,14 @@
 ﻿<!doctype html>
-<html lang="en">
+<html lang="en" data-gate>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Componentry — web component builder</title>
 <meta name="description" content="Build, edit and export self-contained web design components for any WYSIWYG editor.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2396694c'/%3E%3Cpath d='M9 11h14M9 16h9M9 21h12' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/app.css?v=20261123">
+<link rel="stylesheet" href="css/app.css?v=20261214">
+<!-- The password gate. In <head> so it decides before any of the builder is drawn. -->
+<script src="js/gate.js?v=20261214"></script>
 </head>
 <body>
 
@@ -42,6 +44,9 @@
     <button id="saveBtn" class="btn btn--ghost btn--sm" type="button" title="Save to this browser (Ctrl+S)">Save</button>
     <button id="exportBtn" class="btn btn--primary" type="button" title="Get the code (Ctrl+E)">
       <span aria-hidden="true">&lt;/&gt;</span> Get code
+    </button>
+    <button id="lockBtn" class="icon" type="button" title="Lock — sign out of this browser" aria-label="Lock the builder" hidden>
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
     </button>
   </div>
 </header>
@@ -231,22 +236,22 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <span class="sr" id="year"></span>
 
-<script src="js/freshness.js?v=20261123"></script>
+<script src="js/freshness.js?v=20261214"></script>
 <script>window.CBFresh && CBFresh.check();</script>
-<script src="js/core.js?v=20261123"></script>
-<script src="js/components/heroes.js?v=20261123"></script>
-<script src="js/components/content.js?v=20261123"></script>
-<script src="js/components/interactive.js?v=20261123"></script>
-<script src="js/components/media.js?v=20261123"></script>
-<script src="js/components/modern.js?v=20261123"></script>
-<script src="js/components/product.js?v=20261123"></script>
-<script src="js/components/diagram.js?v=20261123"></script>
-<script src="js/components/territory.js?v=20261123"></script>
-<script src="js/richtext.js?v=20261123"></script>
-<script src="js/inspector.js?v=20261123"></script>
-<script src="js/export.js?v=20261123"></script>
-<script src="js/preflight.js?v=20261123"></script>
-<script src="js/app.js?v=20261123"></script>
+<script src="js/core.js?v=20261214"></script>
+<script src="js/components/heroes.js?v=20261214"></script>
+<script src="js/components/content.js?v=20261214"></script>
+<script src="js/components/interactive.js?v=20261214"></script>
+<script src="js/components/media.js?v=20261214"></script>
+<script src="js/components/modern.js?v=20261214"></script>
+<script src="js/components/product.js?v=20261214"></script>
+<script src="js/components/diagram.js?v=20261214"></script>
+<script src="js/components/territory.js?v=20261214"></script>
+<script src="js/richtext.js?v=20261214"></script>
+<script src="js/inspector.js?v=20261214"></script>
+<script src="js/export.js?v=20261214"></script>
+<script src="js/preflight.js?v=20261214"></script>
+<script src="js/app.js?v=20261214"></script>
 </body>
 </html>
 

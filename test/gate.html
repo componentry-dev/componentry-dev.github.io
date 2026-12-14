@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Componentry — the password gate</title>
+<style>
+  body { font: 14px/1.6 system-ui; margin: 24px; color: #141210; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #6b625a; margin: 0 0 18px; max-width: 76ch; }
+  #out { white-space: pre-wrap; font: 12.5px/1.7 ui-monospace, Menlo, Consolas, monospace; }
+  .bar { padding: 10px 14px; border-radius: 8px; font-weight: 700; margin-bottom: 16px; }
+  .ok { background: #e8f4ea; color: #14532d; }
+  .bad { background: #fdeaea; color: #7f1d1d; }
+</style>
+<h1>The password gate</h1>
+<p class="sub">The builder asks for a password, checked against a salted PBKDF2 hash that is
+published with the site. This pins the hashing: the right password opens it and nothing
+else does, a tampered or malformed line opens nothing, the same password never makes the
+same line twice, and the line actually shipped is either empty (no gate) or made at full
+strength. It also checks that only a page that asks to be gated is locked, since the
+password tool and these tests load the same file.</p>
+<div id="bar" class="bar">running…</div>
+<div id="out"></div>
+<script>document.write('<scr' + 'ipt src="../js/gate.js?t=' + Date.now() + '"><\/scr' + 'ipt>');</script>
+<script>
+var log = [], pass = 0, fail = 0;
+function check(name, got, want) {
+  var ok = String(got) === String(want);
+  ok ? pass++ : fail++;
+  log.push((ok ? 'PASS  ' : 'FAIL  ') + name + '\n        got ' + got + (ok ? '' : '\n        want ' + want));
+}
+function finish() {
+  document.getElementById('out').textContent = log.join('\n');
+  var bar = document.getElementById('bar');
+  bar.className = 'bar ' + (fail ? 'bad' : 'ok');
+  bar.textContent = fail ? (fail + ' failed, ' + pass + ' passed')
+                         : (pass + '/' + pass + ' passed — the right password opens it, and nothing else does');
+  document.title = fail ? 'GATE FAIL ' + fail : 'GATE OK ' + pass;
+}
+
+window.addEventListener('load', function () {
+  var G = window.CBGate;
+  check('the gate loads', !!G, true);
+  check('Web Crypto is there to hash with', !!(window.crypto && crypto.subtle), true);
+  if (!G || !window.crypto || !crypto.subtle) return finish();
+
+  check('this page did not ask to be gated, so it is not locked',
+        document.documentElement.classList.contains('cb-locked'), false);
+  check('and says so', G.enabled, false);
+  check('full strength is 600,000 rounds', G.ITERATIONS, 600000);
+
+  /* The line that ships. Empty is a builder with no gate; anything else has
+     to be a well-formed line made at full strength, not a test one. */
+  var shipped = G.verifier;
+  var p = G.parse(shipped);
+  check('the shipped line is empty or well formed', shipped === '' || !!p, true);
+  check('and if set, made at full strength', shipped === '' || (p && p.iterations >= 600000), true);
+  check('and with a 16-byte salt', shipped === '' || (p && p.salt.length === 16), true);
+
+  var PW = 'correct horse battery staple';
+  var made, again;
+  /* 1,000 rounds keeps the test quick; the gate reads the count from the line. */
+  G.make(PW, 1000).then(function (v) {
+    made = v;
+    check('a line names its method, cost, salt and hash',
+          /^pbkdf2-sha256\$1000\$[A-Za-z0-9+\/=]{24}\$[A-Za-z0-9+\/=]{44}$/.test(v), true);
+    return G.make(PW, 1000);
+  }).then(function (v) {
+    again = v;
+    check('the same password never makes the same line (salted)', again !== made, true);
+    return Promise.all([
+      G.check(PW, made),
+      G.check(PW, again),
+      G.check('correct horse battery stapl', made),
+      G.check('Correct horse battery staple', made),
+      G.check('', made),
+      G.check(PW, ''),
+      G.check(PW, 'not a line'),
+      G.check(PW, made.replace(/.$/, made.slice(-2, -1) === 'A' ? 'B' : 'A')),
+      G.check(PW, made.replace('$1000$', '$1001$'))
+    ]);
+  }).then(function (r) {
+    check('the right password opens it', r[0], true);
+    check('and opens a second line made from it', r[1], true);
+    check('one letter short does not', r[2], false);
+    check('a capital does not', r[3], false);
+    check('nothing typed does not', r[4], false);
+    check('no line opens for nothing', r[5], false);
+    check('a malformed line opens for nothing', r[6], false);
+    check('a hash with one character changed opens for nothing', r[7], false);
+    check('a line with its cost changed opens for nothing', r[8], false);
+    /* é typed as one character, and as e followed by a combining accent. */
+    return G.make('café au lait, s’il vous plaît', 1000);
+  }).then(function (v) {
+    return G.check('café au lait, s’il vous plaît', v)
+      .then(function (ok) { check('an accent typed either way is the same password', ok, true); });
+  }).then(finish, function (e) {
+    check('no errors while hashing', e && e.message, 'none');
+    finish();
+  });
+});
+</script>
