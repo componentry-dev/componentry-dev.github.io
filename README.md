@@ -75,7 +75,7 @@ so the deploy that introduces it is the last one that can go stale.
 | | Featured News | Newsroom stories for a home page, in two layouts from one list. **Spotlight** shows one story at a time with every headline in a strip beneath it, so a reader sees what the other stories are rather than how many dots there are, and goes straight to one. The strip is a real radio group and `:has()` picks the story, so choosing one needs no JavaScript; the arrows, swipe and an optional rotation come from script. The rotation is off until chosen, holds while hovered or focused, ships with a pause button and stays still under reduced motion. **Lead and headlines** shows the newest story large with the next few beside it, and nothing moves. Each story is one link however much of it you click. Newest first when the code is generated, with a cap on how many show, so older stories can stay in the list. Share to LinkedIn, Facebook, X or email, and Copy link where the clipboard works. A story link starting with `/` is completed from the page it lands on, and until a script has done that its share row stays hidden rather than share a broken address. Pastes from a spreadsheet |
 | | Kinetic Text Reveal | A statement that assembles as it scrolls in, by line, word or letter. The split happens when the code is generated, not by a script in the browser — so it is the CSS-only version of an effect every library builds with JavaScript. The whole sentence stays on the heading as its accessible name, and the pieces are hidden from the accessibility tree |
 | | Table | Ships empty and offers **Import cells** first — paste a block from a spreadsheet and it builds the table. A real `<table>` with sticky row labels, optional image/flag/button column headers, automatic right-alignment for numeric columns, and a zero-JS “only show differences” filter — which rows are identical is worked out when the code is generated, not in the browser |
-| | Article | Long-form copy or any plain section of text — leave the eyebrow, title and byline empty and nothing sits above it. Formatted by sight in a small editor: bold, italic, links, headings, quotes, lists, dividers and images; Small, Normal, Large and Extra large paragraphs from the type scale; left, centred, right or justified, for the whole block or one paragraph; and text, muted or copper from the palette, for a paragraph or a few words. Paragraph spacing, a full-width option and two columns for long copy. Justified text is hyphenated so it does not open gaps, keeps each last line left, and is left-aligned on phones. Or type the marks — `##`, `{large center}`, `[words]{brand}`, `-`, `>`, `![alt](url)`, `[text](url)`, `**bold**` — which the editor writes too, so the two never disagree. Converted when the code is generated, so there is no parser in the page and the result is ordinary HTML. Zero JS |
+| | Article | Long-form copy or any plain section of text — leave the eyebrow, title and byline empty and nothing sits above it. Formatted by sight in a small editor: bold, italic, links, headings, quotes, lists, dividers and images; Small, Normal, Large and Extra large paragraphs from the type scale; left, centred, right or justified, for the whole block or one paragraph; and text, muted or copper from the palette, for a paragraph or a few words. Paragraph spacing, a full-width option and two columns for long copy. Or **separate columns**: up to five side by side, each with its own text and the same editor, each with a width (auto, or a share of the row, so the shares can never overflow it), with the space between them, how they line up and dividing lines as settings. Four or five pair up on a tablet and every layout stacks on a phone, where the lines turn to lie between the stacked columns. Large text and pull quotes are sized to their own column, not to the window, so a narrow column does not get a headline-sized quote. Justified text is hyphenated so it does not open gaps, keeps each last line left, and is left-aligned on phones. Or type the marks — `##`, `{large center}`, `[words]{brand}`, `-`, `>`, `![alt](url)`, `[text](url)`, `**bold**` — which the editor writes too, so the two never disagree. Converted when the code is generated, so there is no parser in the page and the result is ordinary HTML. Zero JS |
 | | Step-by-Step | Numbered steps in a real `<ol>`, with photos and tip or caution callouts. A caution is labelled in words, not only by colour. Optional `HowTo` JSON-LD with a total time. Zero JS |
 | | Data Bars | Figures as bars or rings, each against its own maximum and held at full past it. Ships empty — every number in it is a claim — and pastes from a spreadsheet, reading figures the way a sheet writes them: `1,200`, `78%`, `$1.2M`. The figure is always written as text as well as drawn. Zero JS |
 | | People | Reps and specialists: photo or initials, role, territory, and email and phone as real `mailto:` / `tel:` links, with the address shown so it can be copied. Pastes from a spreadsheet. Zero JS |
@@ -1413,7 +1413,10 @@ test/
                         shows and hides its help and still describes the field
                         to a screen reader, one list entry opens at a time, and
                         the search finds settings by name, by section and by
-                        the fields inside a list; 38 assertions
+                        the fields inside a list. A list with a limit stops
+                        adding and duplicating at it and says why, and entries
+                        named by formatted text are named by their words, not
+                        their marks; 45 assertions
   gate.html             Asserts the password check opens for the right password
                         and nothing else: one letter short, a capital, a
                         tampered hash or cost, a malformed line. That the same
@@ -1491,7 +1494,12 @@ test/
                         layout settings are checked as the browser resolves
                         them: a justified block justifies its running text but
                         not a paragraph aligned on its own, a pull quote or
-                        extra large text; 99 assertions
+                        extra large text. Separate columns are laid out and
+                        measured: each its own text in order, equal by
+                        default, a 50% column twice an auto one, widths past
+                        100% weighed rather than overflowed, five at most, and
+                        the tablet and phone layouts with their lines;
+                        113 assertions
   probes.js             Per-component functional assertions, shared by the harnesses
   clip.webm             A one-second test clip, 10 kB, that the slider's video checks
                         really play
@@ -1515,7 +1523,7 @@ copy it fetched ten minutes ago — which is how one intermittent carousel failu
 survived two rounds of "fixes" that were never actually running.
 ```
 
-**Sixteen harnesses, 1,058 assertions**, plus two that report coverage rather than a count:
+**Sixteen harnesses, 1,079 assertions**, plus two that report coverage rather than a count:
 `gallery.html` builds all 45 through the real export path, and `degrade.html` judges all 45
 under six separate CSS failures. Every one is green at the build in `version.txt`.
 
@@ -1581,6 +1589,8 @@ Add `when: { otherKey: [value] }` to any field to show it conditionally.
 A `section` opens in the panel when it holds something to write (text, a list, an
 image); add `folded: true` to one that only holds optional dressing, like a
 background graphic, so it starts folded with the settings.
+A `list` takes `max: 5` to cap its entries, and `itemName: 'Column'` to name each
+entry by its place ("Column 2: Pull it") when the order is the layout.
 
 **Rules for `render`:**
 

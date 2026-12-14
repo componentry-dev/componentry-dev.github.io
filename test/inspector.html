@@ -161,6 +161,32 @@ window.addEventListener('load', function () {
   openRows = [].map.call(host.querySelectorAll('.lrow'), function (r) { return r.classList.contains('is-open') ? 1 : 0; }).join('');
   check('a new banner opens on its own', openRows, '0001');
 
+  // --- a list with a limit, named by formatted text -------------------------
+  var ap = CB.hydrate(CB.get('article'), {});
+  ap.columns = 'set';
+  draw('article', ap);
+  var names = [].map.call(host.querySelectorAll('.lrow__name'), function (n) { return n.textContent; });
+  check('columns are named by place and their first words, without the marks',
+        names.join(' | '), 'Column 1: Plan the run | Column 2: Pull it | Column 3: Check it');
+  var addCol = host.querySelector('.list__add');
+  addCol.click(); addCol = host.querySelector('.list__add');
+  addCol.click(); addCol = host.querySelector('.list__add');
+  check('five columns fill the list', ap.cols.length, 5);
+  check('and the add button stops, saying why', addCol.disabled + ' ' + addCol.textContent.trim(), 'true Up to 5 columns');
+  check('duplicating stops at the limit too',
+        [].every.call(host.querySelectorAll('.lrow__act[title="Duplicate"]'), function (b) { return b.disabled; }), true);
+  addCol.click();
+  check('so a sixth never arrives', ap.cols.length, 5);
+  host.querySelectorAll('.lrow__act[title="Delete"]')[4].click();
+  addCol = host.querySelector('.list__add');
+  check('one deleted, adding comes back', addCol.disabled + ' ' + addCol.textContent.trim(), 'false + Add column');
+  check('a list without a limit never stops', (function () {
+    draw('hero-slider');
+    var b = host.querySelector('.list__add');
+    for (var i = 0; i < 8; i++) b.click();
+    return !b.disabled;
+  })(), true);
+
   // --- find a setting -----------------------------------------------------
   var r = draw('hero-slider');
   function labels() {
