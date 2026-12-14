@@ -605,6 +605,33 @@ legible — including the ones I'd never have thought to test.
 
 ---
 
+## The password
+
+The builder opens behind a password. Type it once and this browser remembers it; the
+padlock at the right of the top bar locks it again (saving the project first).
+
+It keeps the builder from people who only have its address. It is not security against
+someone who goes looking: the site is static and its source is public, so the check
+runs in the browser and can be read and stepped around. Nothing exported is affected,
+and the pasted blocks carry no password.
+
+The password itself is stored nowhere. `js/gate.js` holds a line made from it — a
+salted PBKDF2-SHA256 hash, 600,000 rounds — and the gate hashes what you type the same
+way and compares. That line is public with the rest of the site, so anyone could try
+guesses against it at about half a second each; a password of 12 characters or more,
+used nowhere else, makes that hopeless.
+
+**To set or change it:** open `tools/set-password.html` (double-clicking it from the
+folder works in Chrome or Edge), type the new password twice and copy the line it
+makes. Put that line between the quotes of `var VERIFIER = '';` in `js/gate.js`, run
+`./bump.sh`, commit and push. Every browser that remembered the old password is asked
+for the new one. An empty line turns the gate off.
+
+**Forgot it?** Make a new line the same way. Projects saved in the browser are still
+there once you are back in.
+
+---
+
 ## Using the editor
 
 - **Library** — click a component to append it to the canvas.
@@ -1265,6 +1292,7 @@ js/richtext.js          The Article's formatting editor: reads and writes the Ar
 js/export.js            Code assembly, minifier, preview document, platform notes
 js/app.js               State, history, persistence, wiring
 js/freshness.js         Notices when the browser is holding a stale index.html
+js/gate.js              The password in front of the builder, and the hash it checks against
 version.txt             Build id, written by bump.sh; what freshness.js compares against
 js/components/
   heroes.js             parallax-banner, video-hero, split-hero, cta-banner, hero-slider,
@@ -1385,6 +1413,13 @@ test/
                         to a screen reader, one list entry opens at a time, and
                         the search finds settings by name, by section and by
                         the fields inside a list; 38 assertions
+  gate.html             Asserts the password check opens for the right password
+                        and nothing else: one letter short, a capital, a
+                        tampered hash or cost, a malformed line. That the same
+                        password never makes the same line twice, an accent
+                        typed either way is one password, and the line that
+                        ships is either empty or made at full strength; 20
+                        assertions
   freshness.html        Asserts the build check corrects a genuinely stale page and,
                         just as importantly, leaves every other case alone; 14 assertions
   defaults.html         Pins what a brand new project ships as — Inter actually
@@ -1466,6 +1501,8 @@ tools/
                         data- and style attributes, links, SVG, ids, lazy
                         images and background video survived. Tells you which
                         blocks will work there before you build a page in it
+  set-password.html     Makes the line js/gate.js checks the password against.
+                        Runs on your own machine; the password never leaves it
   us-map/build.js       Regenerates the Territory Map's state outlines from us-atlas's
                         states-albers-10m.json: shared borders simplified once, so
                         neighbouring states still meet, then written as compact
@@ -1477,7 +1514,7 @@ copy it fetched ten minutes ago — which is how one intermittent carousel failu
 survived two rounds of "fixes" that were never actually running.
 ```
 
-**Fifteen harnesses, 1,019 assertions**, plus two that report coverage rather than a count:
+**Sixteen harnesses, 1,039 assertions**, plus two that report coverage rather than a count:
 `gallery.html` builds all 44 through the real export path, and `degrade.html` judges all 44
 under six separate CSS failures. Every one is green at the build in `version.txt`.
 

@@ -1368,8 +1368,28 @@
     $('#year').textContent = new Date().getFullYear();
     $('#compCount').textContent = CB.all().length;
     if (restored) toast('Restored your last session');
+
+    /* Signing out saves first, so the reload that follows has nothing to warn
+       about and nothing is lost behind the gate. */
+    var lockBtn = $('#lockBtn');
+    if (window.CBGate && CBGate.enabled) {
+      lockBtn.hidden = false;
+      lockBtn.addEventListener('click', function () {
+        if (dirty) save(true);
+        /* A project too big for browser storage would be lost by the reload,
+           so it stays open; save() has already said to use Save file. */
+        if (dirty) return;
+        CBGate.lock();
+      });
+    }
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  /* Behind the password, nothing starts: no project restored, no preview
+     built, no shortcuts bound, until the gate opens. */
+  function start() {
+    if (window.CBGate) CBGate.ready(init); else init();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })();
