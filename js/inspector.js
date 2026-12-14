@@ -378,12 +378,40 @@ CB.Inspector = (function () {
       });
     }
 
+    /* An entry named by formatted text is named by its first words as they
+       read, not by the marks that format them: "Plan the run" rather than
+       "### Plan the run". */
+    var labelField = (field.fields || []).filter(function (f) { return f.k === field.itemLabel; })[0];
+    function firstWords(text) {
+      var line = String(text).split('\n').map(function (l) { return l.trim(); }).filter(function (l) {
+        return l && !/^(!\[|---+$)/.test(l);
+      })[0] || '';
+      return line
+        .replace(/^\{[^}]*\}\s*/, '').replace(/^(#{2,3}|[-*>]|\d+\.)\s+/, '')
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\{[^}]*\}/g, '$1')
+        .replace(/\*+/g, '');
+    }
     function labelFor(item, i) {
       var key = field.itemLabel;
       var v = key && item ? String(item[key] || '') : '';
+      if (labelField && labelField.editor === 'article') v = firstWords(v);
       v = v.replace(/\s+/g, ' ').trim();
+      /* A list whose order is its layout (columns, left to right) names each
+         entry by its place as well as its words. */
+      if (field.itemName) v = field.itemName + ' ' + (i + 1) + (v ? ': ' + v : '');
       if (!v) v = 'Item ' + (i + 1);
       return v.length > 34 ? v.slice(0, 33) + '…' : v;
+    }
+    /* A list can say how many entries it takes. At the limit, adding and
+       duplicating stop, and the button says why rather than going quiet. */
+    function full() { return !!field.max && (props[field.k] || []).length >= field.max; }
+    function syncAdd() {
+      if (!add) return;
+      var at = full();
+      add.disabled = at;
+      add.innerHTML = at
+        ? esc('Up to ' + field.max + ' ' + (field.label || 'items').toLowerCase())
+        : '<span>+</span> Add ' + esc((field.label || 'item').replace(/s$/, '').toLowerCase());
     }
 
     function paint() {
@@ -438,9 +466,10 @@ CB.Inspector = (function () {
           openRows = {}; paint(); onInput();
         }, i === arr.length - 1);
         act('Duplicate', '&#10697;', function () {
+          if (full()) return;
           arr.splice(i + 1, 0, JSON.parse(JSON.stringify(item)));
           paint(); onInput();
-        });
+        }, full());
         act('Delete', '&times;', function () {
           arr.splice(i, 1);
           openRows = {}; paint(); onInput();
@@ -481,13 +510,16 @@ CB.Inspector = (function () {
         row.appendChild(body);
         rows.appendChild(row);
       });
+      syncAdd();
     }
+    var add = null;
     paint();
 
-    var add = el('button', 'list__add');
+    add = el('button', 'list__add');
     add.type = 'button';
-    add.innerHTML = '<span>+</span> Add ' + esc((field.label || 'item').replace(/s$/, '').toLowerCase());
+    syncAdd();
     add.addEventListener('click', function () {
+      if (full()) return;
       var blank = {};
       (field.fields || []).forEach(function (sub) { blank[sub.k] = sub.value; });
       props[field.k].push(blank);

@@ -134,6 +134,46 @@ check('two columns flow the copy', /\.cb-ar__body \{ columns: 2;/.test(two), tru
 check('each column keeps the line length', /\.cb-ar__col \{ max-width: calc\(136ch \+ clamp\(28px, 4vw, 56px\)\);/.test(two), true);
 check('and narrow screens get one', /@media \(max-width: 760px\) \{[^}]*columns: auto;/.test(two), true);
 
+// --- separate columns ---------------------------------------------------------
+function colsOf(list, extra) {
+  return rendered('', Object.assign({ columns: 'set', cols: list }, extra));
+}
+var sc = colsOf([{ body: '## One\nFirst words', width: 0 }, { body: 'Second words', width: 0 }, { body: '- a\n- b', width: 0 }]);
+var scc = sc.querySelectorAll('.cb-ar__c');
+check('separate columns each get their own text', [].map.call(scc, function (c) { return c.querySelectorAll('.cb-ar__body').length; }).join(''), '111');
+check('in order', [].map.call(scc, function (c) { return c.querySelector('h3, p, li').textContent.split(' ')[0]; }).join(' '), 'One Second a');
+check('side by side, sharing the row equally',
+      getComputedStyle(sc.querySelector('.cb-ar__cols')).gridTemplateColumns.split(' ').length + ' ' +
+      (Math.abs(scc[0].offsetWidth - scc[2].offsetWidth) <= 1), '3 true');
+check('a column opens level with the others, heading or not',
+      getComputedStyle(scc[0].querySelector('.cb-ar__body > :first-child')).marginTop, '0px');
+check('the single text is not drawn as well', !!sc.querySelector('.cb-ar__col > .cb-ar__body'), false);
+sc.remove();
+var sw = colsOf([{ body: 'a', width: 50 }, { body: 'b', width: 0 }, { body: 'c', width: 0 }], { colGap: 0 });
+var swc = sw.querySelectorAll('.cb-ar__c');
+check('a 50% column takes half and the auto ones split the rest',
+      Math.round(swc[0].offsetWidth / swc[1].offsetWidth * 10) / 10 + ' ' + (swc[1].offsetWidth === swc[2].offsetWidth), '2 true');
+sw.remove();
+var over = cssFor({ columns: 'set', cols: [80, 80, 0].map(function (w) { return { body: 'x', width: w }; }) });
+check('widths past 100% are weighed against each other, not overflowed',
+      (over.match(/grid-template-columns: ([^;]+);/) || [])[1], 'minmax(0, 80fr) minmax(0, 80fr) minmax(0, 10fr)');
+var six = colsOf([1, 2, 3, 4, 5, 6].map(function (n) { return { body: 'Col ' + n, width: 0 }; }));
+check('five is the most', six.querySelectorAll('.cb-ar__c').length, 5);
+six.remove();
+var lc = cssFor({ columns: 'set', colLines: true, colGap: 40 });
+check('lines sit halfway across the gap', /\.cb-ar__c \+ \.cb-ar__c::before \{[^}]*left: -20px;/.test(lc), true);
+check('and lie flat between stacked columns', /@media \(max-width: 760px\) \{[^@]*grid-template-columns: minmax\(0, 1fr\);[^@]*border-top: 1px solid/.test(lc), true);
+var four = cssFor({ columns: 'set', colLines: true, cols: [1, 2, 3, 4].map(function () { return { body: 'x', width: 0 }; }) });
+check('four or more pair up on a tablet, without a line at the start of a row',
+      /@media \(max-width: 960px\) \{[^@]*repeat\(2, minmax\(0, 1fr\)\);[^@]*:nth-child\(2n\+1\)::before \{ content: none; \}/.test(four), true);
+check('three stay in a row until a phone', /max-width: 960px/.test(cssFor({ columns: 'set' })), false);
+var noCols = colsOf([]);
+check('with no columns written it falls back to the single text', !!noCols.querySelector('.cb-ar__col > .cb-ar__body') && !noCols.querySelector('.cb-ar__cols'), true);
+noCols.remove();
+var leadCols = colsOf([{ body: 'First paragraph', width: 0 }], { lead: true });
+check('the introduction belongs to the single text, not to a column', !!leadCols.querySelector('.cb-ar__lead'), false);
+leadCols.remove();
+
 // --- marks inside a line -----------------------------------------------------
 function inline(t) { return dom(A.inline(t)); }
 var both = inline('***x***');

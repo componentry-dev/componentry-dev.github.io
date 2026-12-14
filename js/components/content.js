@@ -2588,6 +2588,14 @@
 
   CB.article = { blocks: articleBlocks, text: articleText, inline: articleInline };
 
+  var ARTICLE_HELP =
+    'Format with the toolbar, or switch to Text and type the marks: every line is a paragraph · ' +
+    '## heading · ### smaller heading · settings in braces at the start of a paragraph or heading, ' +
+    'like {large center} or {xl brand} (sizes small, large, xl; left, center, right, justify; ink, muted, brand) · ' +
+    '[some words]{brand} to colour words · - bullet · 1. numbered · > pull quote · ' +
+    '![alt text](image address) with an optional caption on the next line · [link text](address) · ' +
+    '**bold** · *italic* · --- for a divider.';
+
   /* The sample uses the word "placeholder" where an address would go, so a
      layout can be roughed out before the photography exists. */
   function articleBody(src, c, lead) {
@@ -2643,16 +2651,36 @@
       },
 
       { t: 'section', label: 'Text' },
+      /* Up here rather than under Layout, because it decides what the rest of
+         this section is: one text, or a text for each column. */
       {
-        k: 'body', t: 'textarea', label: 'Text', value: ARTICLE_SAMPLE, rows: 18, editor: 'article',
-        help: 'Format with the toolbar, or switch to Text and type the marks: every line is a paragraph · ' +
-              '## heading · ### smaller heading · settings in braces at the start of a paragraph or heading, ' +
-              'like {large center} or {xl brand} (sizes small, large, xl; left, center, right, justify; ink, muted, brand) · ' +
-              '[some words]{brand} to colour words · - bullet · 1. numbered · > pull quote · ' +
-              '![alt text](image address) with an optional caption on the next line · [link text](address) · ' +
-              '**bold** · *italic* · --- for a divider.'
+        k: 'columns', t: 'select', label: 'Column layout', value: '1',
+        options: [['1', 'One column'], ['2', 'Two columns, the text running on'], ['set', 'Separate columns, each with its own text']],
+        help: 'Two columns: one text runs down the first column and on into the second. Separate columns: ' +
+              'up to five, each written on its own with its own width, side by side. ' +
+              'Narrow screens always stack them into one.'
       },
-      { k: 'lead', t: 'toggle', label: 'Set the first paragraph as an introduction', value: true },
+      {
+        k: 'body', t: 'textarea', label: 'Text', value: ARTICLE_SAMPLE, rows: 18, editor: 'article', when: { columns: ['1', '2'] },
+        help: ARTICLE_HELP
+      },
+      { k: 'lead', t: 'toggle', label: 'Set the first paragraph as an introduction', value: true, when: { columns: ['1', '2'] } },
+      {
+        k: 'cols', t: 'list', label: 'Columns', itemLabel: 'body', itemName: 'Column', max: 5, when: { columns: ['set'] },
+        fields: [
+          { k: 'body', t: 'textarea', label: 'Text', value: '### New column\nText for this column.', editor: 'article', help: ARTICLE_HELP },
+          {
+            k: 'width', t: 'range', label: 'Width', min: 0, max: 80, step: 5, unit: '%', value: 0, auto: 0,
+            help: 'Auto shares the row equally with the other auto columns. A percentage is this column\u2019s share ' +
+                  'of the row, so 50 with two auto columns beside it is half and two quarters.'
+          }
+        ],
+        value: [
+          { body: '### Plan the run\nMeasure the route, count the bends and mark every pull point before a reel leaves the truck.\n\n- Check the conduit fill\n- Note where the pull changes direction', width: 0 },
+          { body: '### Pull it\nKeep the tension steady and the cable feeding straight off the reel, so the jacket never drags across an edge.\n\n[Read the pulling guide](#)', width: 0 },
+          { body: '### Check it\nTest the insulation before the devices go on, and write the readings where the next crew will find them.\n\n> Every reading written down is one less callback.', width: 0 }
+        ]
+      },
 
       { t: 'section', label: 'Layout' },
       {
@@ -2666,14 +2694,17 @@
         k: 'spacing', t: 'select', label: 'Paragraph spacing', value: 'comfortable',
         options: [['compact', 'Compact'], ['comfortable', 'Comfortable'], ['airy', 'Airy']]
       },
-      { k: 'width', t: 'select', label: 'Width', value: 'measure', options: [['measure', 'Comfortable reading width'], ['full', 'Full width']] },
-      { k: 'measure', t: 'range', label: 'Line length', min: 50, max: 90, step: 2, unit: 'ch', value: 68, when: { width: ['measure'] },
+      { k: 'width', t: 'select', label: 'Width', value: 'measure', options: [['measure', 'Comfortable reading width'], ['full', 'Full width']], when: { columns: ['1', '2'] } },
+      { k: 'measure', t: 'range', label: 'Line length', min: 50, max: 90, step: 2, unit: 'ch', value: 68, when: { width: ['measure'], columns: ['1', '2'] },
         help: 'Around 65 characters is the comfortable reading measure. With two columns this is each column.' },
-      { k: 'align', t: 'select', label: 'Position on the page', value: 'center', options: [['center', 'Centered on the page'], ['left', 'Aligned left']], when: { width: ['measure'] } },
+      { k: 'align', t: 'select', label: 'Position on the page', value: 'center', options: [['center', 'Centered on the page'], ['left', 'Aligned left']], when: { width: ['measure'], columns: ['1', '2'] } },
+      { k: 'colGap', t: 'range', label: 'Space between columns', min: 0, max: 120, step: 4, unit: 'px', value: 48, when: { columns: ['set'] } },
       {
-        k: 'columns', t: 'select', label: 'Columns', value: '1', options: [['1', 'One column'], ['2', 'Two columns']],
-        help: 'Long copy runs down the first column and on into the second. Narrow screens always get one.'
+        k: 'colAlign', t: 'select', label: 'Line columns up', value: 'start', when: { columns: ['set'] },
+        options: [['start', 'Along the top'], ['center', 'Through the middle'], ['end', 'Along the bottom']],
+        help: 'Where a shorter column sits beside a longer one.'
       },
+      { k: 'colLines', t: 'toggle', label: 'Lines between columns', value: false, when: { columns: ['set'] } },
       { k: 'ratio', t: 'select', label: 'Image shape', value: '16/9', options: [['16/9', '16 : 9'], ['3/2', '3 : 2'], ['4/3', '4 : 3'], ['1/1', 'Square']] },
 
       { t: 'section', label: 'Style' },
@@ -2695,11 +2726,38 @@
          header sit left in a justified block and follow it otherwise. */
       var headAlign = ta === 'justify' ? 'left' : ta;
       var gap = { compact: '.7em', airy: '1.6em' }[p.spacing] || '1.1em';
-      var two = String(p.columns) === '2';
+      /* Separate columns: each its own text, side by side. They span the
+         page's content width, so the reading-width settings step aside. */
+      var cols = p.columns === 'set' && Array.isArray(p.cols) ? p.cols.slice(0, 5) : [];
+      var set = cols.length > 0;
+      var two = !set && String(p.columns) === '2';
       var measure = c.clamp(c.num(p.measure, 68), 40, 100);
       var colGap = 'clamp(28px, 4vw, 56px)';
-      var full = p.width === 'full';
+      var full = set || p.width === 'full';
       var maxW = full ? 'none' : two ? 'calc(' + (measure * 2) + 'ch + ' + colGap + ')' : measure + 'ch';
+
+      /* A width is a share of the row, not a length, so five columns at 30%
+         cannot overflow it: the shares are weighed against each other as fr
+         tracks, after the gaps are taken out. Auto columns split whatever the
+         set ones leave, and never fall below a tenth. */
+      var tracks = '';
+      if (set) {
+        var widths = cols.map(function (col) {
+          var w = c.num(col && col.width, 0);
+          return w > 0 ? c.clamp(w, 10, 80) : 0;
+        });
+        var fixed = 0, autos = 0;
+        widths.forEach(function (w) { if (w) fixed += w; else autos++; });
+        var share = autos ? Math.max(10, (100 - fixed) / autos) : 0;
+        tracks = widths.map(function (w) { return 'minmax(0, ' + (+(w || share).toFixed(2)) + 'fr)'; }).join(' ');
+        var cGap = c.clamp(c.num(p.colGap, 48), 0, 160);
+        var cAlign = ['center', 'end'].indexOf(p.colAlign) >= 0 ? p.colAlign : 'start';
+        var lines = !!p.colLines;
+        body = cols.map(function (col) {
+          return '<div class="cb-ar__c">\n  <div class="cb-ar__body">\n' +
+                 c.indent(articleBody(col && col.body, c, false), 4) + '\n  </div>\n</div>';
+        }).join('\n');
+      }
       /* A justified block justifies its running text. A pull quote or an extra
          large paragraph has too few words a line to spread evenly, so those
          stay left unless a paragraph is justified on its own — and one with
@@ -2717,9 +2775,11 @@
                 ${p.title ? '<h2 class="cb-ar__title">' + c.rich(p.title) + '</h2>' : ''}
                 ${p.meta ? '<p class="cb-ar__meta">' + c.esc(p.meta) + '</p>' : ''}
               </header>` : ''}
-              <div class="cb-ar__body">
+              ${set ? `<div class="cb-ar__cols">
+        ${c.indent(body, 10)}
+              </div>` : `<div class="cb-ar__body">
         ${c.indent(body, 8)}
-              </div>
+              </div>`}
             </article>
           </div>
         </section>`);
@@ -2822,7 +2882,48 @@
         ${s} .cb-ar__body { columns: 2; column-gap: ${colGap}; }
         ${s} .cb-ar__h { break-after: avoid; }
         ${s} .cb-ar__fig, ${s} .cb-ar__body blockquote, ${s} .cb-ar__body li { break-inside: avoid; }
-        @media (max-width: 760px) { ${s} .cb-ar__body { columns: auto; } }` : ''}`;
+        @media (max-width: 760px) { ${s} .cb-ar__body { columns: auto; } }` : ''}
+        ${set ? `
+        /* Separate columns. Each column stretches to the row's height so a
+           dividing line runs the full height, and lines its own text up
+           inside itself, which keeps the body's spacing out of a flex box
+           where margins would stop collapsing. */
+        ${s} .cb-ar__cols {
+          --cb-ar-row: 40px;
+          display: grid; grid-template-columns: ${tracks};
+          column-gap: ${cGap}px; row-gap: var(--cb-ar-row);
+        }
+        ${s} .cb-ar__c {
+          position: relative; min-width: 0; container-type: inline-size;
+          display: flex; flex-direction: column; justify-content: ${cAlign === 'start' ? 'flex-start' : cAlign === 'end' ? 'flex-end' : 'center'};
+        }
+        /* A column opens with its first line, whatever it is, so the columns
+           start level with each other and with the line between them. */
+        ${s} .cb-ar__c .cb-ar__body > :first-child { margin-top: 0; }
+        /* Large text is sized to the window on a full-width article. A column
+           can be a fifth of that, so in one it follows the column instead. */
+        @supports (font-size: 1cqi) {
+          ${s} .cb-ar__c .cb-ar__h:not(.cb-ar__h--minor) { font-size: calc(clamp(18px, 7cqi, 28px) * var(--cb-h-scale, 1)); }
+          ${s} .cb-ar__c .cb-ar__body .cb-ar__xl,
+          ${s} .cb-ar__c .cb-ar__body blockquote p { font-size: calc(clamp(17px, 6.5cqi, 28px) * var(--cb-body-scale, 1)); }
+        }
+        ${lines ? `${s} .cb-ar__c + .cb-ar__c::before {
+          content: ""; position: absolute; top: 0; bottom: 0; left: ${-cGap / 2}px;
+          border-left: 1px solid var(--cb-border);
+        }` : ''}
+        ${cols.length >= 4 ? `/* Four or five side by side get too narrow on a tablet; they pair up. */
+        @media (max-width: 960px) {
+          ${s} .cb-ar__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          ${lines ? `${s} .cb-ar__c:nth-child(2n+1)::before { content: none; }` : ''}
+        }` : ''}
+        @media (max-width: 760px) {
+          ${s} .cb-ar__cols { grid-template-columns: minmax(0, 1fr); }
+          ${lines ? `/* Stacked, the line moves between them. */
+          ${s} .cb-ar__c + .cb-ar__c::before {
+            content: ""; top: calc(var(--cb-ar-row) / -2); bottom: auto; left: 0; right: 0;
+            border-left: 0; border-top: 1px solid var(--cb-border);
+          }` : ''}
+        }` : ''}`;
 
       return { html: html, css: css, js: '' };
     }

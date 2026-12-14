@@ -575,6 +575,8 @@ input, select, textarea { font: inherit; color: inherit; }
   transition: border-color .15s, color .15s, background .15s;
 }
 .list__add:hover { border-color: var(--accent); color: var(--accent-lift); background: var(--accent-soft); }
+.list__add:disabled,
+.list__add:disabled:hover { border-color: var(--line); color: var(--dim); background: none; cursor: default; opacity: .7; }
 
 /* Paste-a-table. Deliberately quieter than "Add" — it is the faster path for
    a long list, but Add is the one someone reaches for first. */
