@@ -945,6 +945,66 @@ window.CBProbe = (function () {
          list.length + ' Event');
   });
 
+  register('news', function (root, t) {
+    var stories = qa(root, '.cb-nw__story');
+    var items = qa(root, '.cb-nw__item');
+    var links = qa(root, '.cb-nw__link');
+    t.ok('stories rendered', stories.length + items.length >= 3, stories.length + ' stories, ' + items.length + ' listed');
+    t.ok('each story is exactly one real link',
+         links.length === stories.length + items.length && links.every(function (a) { return !!a.getAttribute('href'); }),
+         links.length + ' links');
+    var dates = qa(root, '.cb-nw__story time, .cb-nw__item time').map(function (x) { return x.getAttribute('datetime'); });
+    t.ok('newest first survived the paste',
+         dates.length > 1 && dates.every(function (d, i) { return i === 0 || dates[i - 1] >= d; }), dates.join(' > '));
+    var row = q(root, '.cb-nw__share');
+    var li = row && q(row, 'a[href^="https://www.linkedin.com/"]');
+    t.ok('share links are written into the markup', !!li && /url=/.test(li.getAttribute('href')));
+    /* A link typed in full shares from the markup alone; one starting with /
+       or # needs the script and a web address to complete it, and until then
+       the row stays out of sight rather than share a broken link. */
+    var full = !!row && /^https?:\/\//.test(row.getAttribute('data-url'));
+    var web = /^https?:/.test(document.baseURI);
+    if (row) {
+      t.ok(full || (scripted(root) && web) ? 'the share row shows, with a full address to share'
+                                           : 'with no full address to share, the share row stays out of sight',
+           row.hidden === !(full || (scripted(root) && web)), row.hidden ? 'hidden' : 'shown');
+    }
+
+    var radios = qa(root, '.cb-nw__radio');
+    if (!radios.length) {
+      t.ok('with the story strip stripped, the first story still shows',
+           stories.length && getComputedStyle(stories[0]).visibility === 'visible');
+      return;
+    }
+    t.ok('the strip is a real, labelled radio group',
+         radios.every(function (r) { return r.type === 'radio' && r.name === radios[0].name; }) && !!q(root, 'fieldset legend'));
+    t.ok('no id/for wiring to duplicate', radios.every(function (r) { return !r.id && r.closest('label'); }));
+    if (!CSS.supports('selector(:has(*))')) { t.skip(':has() unsupported here'); return; }
+
+    /* Stories fade, and visibility waits for the fade; measure the settled
+       state rather than a frame of it. */
+    stories.forEach(function (a) { a.style.transition = 'none'; });
+    function shown() { return stories.filter(function (a) { return getComputedStyle(a).visibility === 'visible'; }); }
+    t.ok('one story shows to begin with', shown().length === 1 && shown()[0] === stories[0], shown().length + ' visible');
+    radios[2].click();
+    t.ok('choosing a headline shows its story, with no script',
+         shown().length === 1 && shown()[0].getAttribute('data-i') === '2',
+         shown().map(function (a) { return a.getAttribute('data-i'); }).join(','));
+    radios[0].click();
+
+    if (!scripted(root)) { t.skip('the arrows need the script'); return; }
+    var nav = q(root, '.cb-nw__nav');
+    t.ok('the arrows appear once the script runs', !!nav && !nav.hidden);
+    click(q(root, '.cb-nw__next'));
+    t.ok('next moves to the following story', radios[1].checked);
+    click(q(root, '.cb-nw__prev'));
+    click(q(root, '.cb-nw__prev'));
+    t.ok('previous wraps around to the last', radios[radios.length - 1].checked);
+    t.ok('and the counter follows', (q(root, '.cb-nw__now') || {}).textContent === String(radios.length),
+         (q(root, '.cb-nw__now') || {}).textContent);
+    radios[0].click();
+  });
+
   register('resource-library', function (root, t) {
     var items = qa(root, '.cb-rl__item');
     var radios = qa(root, '.cb-rl__f');

@@ -379,7 +379,7 @@
           { k: 'sub', t: 'text', label: 'Sub-label', value: '' }
         ].concat(CB.ctaFields({ help: 'Leave empty for no button on this stat.' })),
         value: [
-          { prefix: '', value: '44', suffix: '', label: 'Components', sub: 'and counting' },
+          { prefix: '', value: '45', suffix: '', label: 'Components', sub: 'and counting' },
           { prefix: '', value: '0', suffix: '', label: 'Dependencies', sub: 'nothing to install' },
           { prefix: '', value: '98', suffix: '%', label: 'Lighthouse median', sub: 'across every block' },
           { prefix: '~', value: '12', suffix: 'kB', label: 'Typical export', sub: 'HTML, CSS and JS' }
@@ -708,7 +708,7 @@
           { k: 'badge', t: 'text', label: 'Badge text', value: '' }
         ],
         value: [
-          { name: 'Starter', price: '0', currency: '$', priceYear: '0', period: '/ month', blurb: 'For a single site.', features: 'All 44 components\nUnlimited exports\nLight and dark tokens\n-Priority support', cta: 'Start free', ctaUrl: '#', featured: false, badge: '' },
+          { name: 'Starter', price: '0', currency: '$', priceYear: '0', period: '/ month', blurb: 'For a single site.', features: 'All 45 components\nUnlimited exports\nLight and dark tokens\n-Priority support', cta: 'Start free', ctaUrl: '#', featured: false, badge: '' },
           { name: 'Studio', price: '29', currency: '$', priceYear: '290', period: '/ month', blurb: 'For teams shipping client work.', features: 'Everything in Starter\nSaved brand presets\nShareable project files\nPriority support', cta: 'Choose Studio', ctaUrl: '#', featured: true, badge: 'Most popular' },
           { name: 'Agency', price: '79', currency: '$', priceYear: '790', period: '/ month', blurb: 'For larger design teams.', features: 'Everything in Studio\nCustom component requests\nWhite-label exports\nOnboarding session', cta: 'Talk to us', ctaUrl: '#', featured: false, badge: '' }
         ]
@@ -1117,6 +1117,717 @@
         }`;
 
       return { html: html, css: css, js: '' };
+    }
+  });
+
+  /* --------------------------------------------------------------------- */
+  /* Featured News                                                          */
+  /*                                                                        */
+  /* The newsroom teaser for a home page, in two layouts from one list.     */
+  /* Spotlight shows one story at a time with every headline in a strip     */
+  /* beneath it: dots only say how many stories there are, the strip says  */
+  /* what they are and goes straight to one. Lead and headlines shows the   */
+  /* newest story large with the next few listed beside it, and nothing     */
+  /* moves.                                                                 */
+  /*                                                                        */
+  /* The strip is a radio group and :has() picks the story, so choosing one */
+  /* needs no script. Script adds the arrows, swipe, optional rotation and  */
+  /* Copy link, and none of them is visible until it runs.                  */
+  /* --------------------------------------------------------------------- */
+
+  var NW_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+                   'August', 'September', 'October', 'November', 'December'];
+  function nwDate(v, style) {
+    var d = CB.isoDate(v);
+    if (!d) return String(v || '').trim();
+    return (style === 'short' ? CB.MONTHS : NW_MONTHS)[d.m - 1] + ' ' + d.d + ', ' + d.y;
+  }
+
+  /* One pattern per network, used twice: here to write the links, and by the
+     script, which reads it back from data-pattern to complete a relative
+     link. Two copies of a URL format are two chances for them to drift. */
+  var NW_NETS = [
+    ['linkedin', 'LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url={u}'],
+    ['facebook', 'Facebook', 'https://www.facebook.com/sharer/sharer.php?u={u}'],
+    ['x', 'X', 'https://x.com/intent/post?url={u}&text={t}'],
+    ['email', 'email', 'mailto:?subject={t}&body={u}']
+  ];
+  function nwFill(pattern, u, t) {
+    return pattern.replace('{u}', encodeURIComponent(u)).replace('{t}', encodeURIComponent(t));
+  }
+
+  function nwSvg(body, stroke) {
+    return '<svg class="cb-nw__ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"' +
+      (stroke ? ' fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'
+              : ' fill="currentColor"') + '>' + body + '</svg>';
+  }
+  var NW_ICON = {
+    linkedin: nwSvg('<path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.13V21h-4v-5c0-1.2-.02-2.73-1.66-2.73-1.67 0-1.92 1.3-1.92 2.64V21h-4z"/>'),
+    facebook: nwSvg('<path d="M14 21v-7.5h2.6l.4-3h-3V8.7c0-.86.25-1.5 1.5-1.5h1.6V4.52A21 21 0 0 0 14.77 4.4C12.6 4.4 11 5.77 11 8.3v2.2H8.4v3H11V21z"/>'),
+    x: nwSvg('<path transform="translate(2.4 2.4) scale(.8)" d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/>'),
+    email: nwSvg('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>', true),
+    copy: nwSvg('<path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/>', true),
+    next: nwSvg('<path d="M5 12h14M13 6l6 6-6 6"/>', true),
+    prev: nwSvg('<path d="M19 12H5M11 6l-6 6 6 6"/>', true),
+    out: nwSvg('<path d="M7 17 17 7M9 7h8v8"/>', true),
+    pause: nwSvg('<rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/>'),
+    play: nwSvg('<path d="M8 5.5v13l11-6.5z"/>')
+  };
+
+  CB.register({
+    id: 'news',
+    name: 'Featured News',
+    category: CAT,
+    icon: '❏',
+    blurb: 'Newsroom stories for a home page: one at a time with every headline in a strip beneath it, or the newest large with the next few beside it. Newest first, with share links. Choosing a story needs no JavaScript.',
+    props: [
+      { t: 'section', label: 'Heading' },
+      { k: 'eyebrow', t: 'text', label: 'Eyebrow', value: 'Newsroom' },
+      { k: 'title', t: 'text', label: 'Section title', value: 'Featured news' },
+      { k: 'sub', t: 'textarea', label: 'Section intro', value: '' },
+      { k: 'allText', t: 'text', label: 'Link to all news', value: 'All news', help: 'Sits at the top right. Leave empty for no link.' },
+      { k: 'allUrl', t: 'text', label: 'All news address', value: '#' },
+      {
+        k: 'readText', t: 'text', label: 'Read label', value: 'Read the story',
+        help: 'Under each story. The whole story is one link, so this only says so; it is not a second stop for the Tab key.'
+      },
+      { k: 'moreText', t: 'text', label: 'Label over the list', value: 'More news', when: { layout: ['lead'] } },
+
+      { t: 'section', label: 'Stories' },
+      {
+        k: 'items', t: 'list', label: 'Stories', itemLabel: 'title', paste: true,
+        fields: [
+          { k: 'title', t: 'text', label: 'Headline', value: 'Headline' },
+          { k: 'url', t: 'text', label: 'Link to the story', value: '#' },
+          { k: 'date', t: 'date', label: 'Date', value: '', help: 'What the stories are ordered by. Free text works too, but only dated stories can sort.' },
+          { k: 'category', t: 'text', label: 'Category', value: '', help: 'A word or two over the headline: Leadership, Community, Products.' },
+          { k: 'text', t: 'textarea', label: 'Summary', value: '' },
+          { k: 'image', t: 'image', label: 'Image', value: CB.ph(1200, 800, '', '#96694c', '#2b241f') },
+          { k: 'alt', t: 'text', label: 'Image alt text', value: '', help: 'Leave empty when the image only illustrates the headline.' },
+          {
+            k: 'focal', t: 'select', label: 'Image focus', value: 'center',
+            options: [['center', 'Center'], ['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']],
+            help: 'The part of the photo kept in frame when it is cropped. Top keeps the faces in a portrait.'
+          },
+          {
+            k: 'external', t: 'toggle', label: 'Opens on another site', value: false,
+            help: 'For coverage in another publication. Opens in a new tab, and says so to a screen reader.'
+          }
+        ],
+        value: [
+          {
+            title: 'Training center adds hands-on courses for contractors', url: '#', date: '2026-11-17', category: 'Company news',
+            text: 'Weekly sessions on pulling, terminating and the code changes most likely to come up at an inspection.',
+            image: CB.ph(1200, 800, '', '#96694c', '#2b241f'), alt: '', focal: 'center', external: false
+          },
+          {
+            title: 'Reel returns made simpler: one pickup for every empty', url: '#', date: '2026-10-30', category: 'Sustainability',
+            text: 'One request now collects returnable reels from any jobsite, whichever branch they shipped from.',
+            image: CB.ph(1200, 800, '', '#6f4c37', '#141210'), alt: '', focal: 'center', external: false
+          },
+          {
+            title: 'A lighter armored cable for long commercial runs', url: '#', date: '2026-10-08', category: 'Products',
+            text: 'Less weight on the reel and in the tray, with the same protection and the same fittings.',
+            image: CB.ph(1200, 800, '', '#4a443e', '#96694c'), alt: '', focal: 'center', external: false
+          },
+          {
+            title: 'Volunteers rebuild a community center in a weekend', url: '#', date: '2026-09-22', category: 'Community',
+            text: 'More than a hundred volunteers rewired, painted and reopened a neighborhood center in two days.',
+            image: CB.ph(1200, 800, '', '#2b241f', '#6f4c37'), alt: '', focal: 'center', external: false
+          }
+        ]
+      },
+      {
+        k: 'sort', t: 'select', label: 'Order', value: 'new', options: [['new', 'Newest first'], ['manual', 'Exactly as listed']],
+        help: 'Sorted when the code is generated, so the order holds where scripts are stripped. Undated stories go last.'
+      },
+      {
+        k: 'count', t: 'range', label: 'Stories shown', min: 1, max: 8, step: 1, value: 4,
+        help: 'The first ones in order are shown and the rest wait in the list, so older stories need not be deleted.'
+      },
+
+      { t: 'section', label: 'Layout' },
+      {
+        k: 'layout', t: 'select', label: 'Layout', value: 'spotlight',
+        options: [['spotlight', 'Spotlight: one story at a time'], ['lead', 'Lead story and headlines']]
+      },
+      { k: 'side', t: 'select', label: 'Image side', value: 'left', options: [['left', 'Left'], ['right', 'Right']], when: { layout: ['spotlight'] } },
+      { k: 'ratio', t: 'select', label: 'Image ratio', value: '3/2', options: [['3/2', '3 : 2'], ['4/3', '4 : 3'], ['16/9', '16 : 9'], ['1/1', 'Square']] },
+      { k: 'variant', t: 'select', label: 'Style', value: 'open', options: [['open', 'Open, on the background'], ['card', 'Card, on a panel']] },
+      { k: 'thumbs', t: 'toggle', label: 'Thumbnails in the list', value: true, when: { layout: ['lead'] } },
+
+      { t: 'section', label: 'Details' },
+      { k: 'showCat', t: 'toggle', label: 'Category', value: true },
+      { k: 'showDate', t: 'toggle', label: 'Date', value: true },
+      {
+        k: 'dateStyle', t: 'select', label: 'Date style', value: 'long', when: { showDate: [true] },
+        options: [['long', 'November 17, 2026'], ['short', 'Nov 17, 2026']]
+      },
+      { k: 'showText', t: 'toggle', label: 'Summary', value: true },
+      {
+        k: 'readStyle', t: 'select', label: 'Read label', value: 'link',
+        options: [['link', 'Text with an arrow'], ['button', 'Button'], ['none', 'None']]
+      },
+
+      { t: 'section', label: 'Rotation' },
+      {
+        k: 'autoplay', t: 'toggle', label: 'Move on by itself', value: false, when: { layout: ['spotlight'] },
+        help: 'Off to begin with: a story that moves on while someone reads it is gone. When on, it holds while hovered or focused, ships with a pause button, and stays still for anyone whose device asks for reduced motion.'
+      },
+      { k: 'interval', t: 'range', label: 'Seconds per story', min: 4, max: 20, step: 1, unit: 's', value: 8, when: { layout: ['spotlight'], autoplay: [true] } },
+      { k: 'swipe', t: 'toggle', label: 'Swipe on touch screens', value: true, when: { layout: ['spotlight'] } },
+
+      { t: 'section', label: 'Sharing' },
+      { k: 'shareLinkedin', t: 'toggle', label: 'LinkedIn', value: true },
+      { k: 'shareFacebook', t: 'toggle', label: 'Facebook', value: true },
+      { k: 'shareX', t: 'toggle', label: 'X', value: false },
+      { k: 'shareEmail', t: 'toggle', label: 'Email', value: true },
+      {
+        k: 'shareCopy', t: 'toggle', label: 'Copy link', value: true,
+        help: 'Needs JavaScript and an https page, and stays out of sight wherever it would not work.'
+      },
+
+      { t: 'section', label: 'Style' },
+      {
+        k: 'bgMode', t: 'select', label: 'Background', value: 'page',
+        options: CB.BG_MODES, legacy: { key: 'bg', value: 'custom' },
+        help: 'Following the scheme is what lets one Light/Dark setting reach this block.'
+      },
+      { k: 'bg', t: 'color', label: 'Background colour', value: '#ffffff', when: { bgMode: ['custom'] } },
+      { k: 'pad', t: 'range', label: 'Vertical padding', min: 0, max: 140, step: 8, unit: 'px', value: 80 },
+
+      { t: 'section', label: 'Background graphic', folded: true },
+      {
+        k: 'decor', t: 'image', label: 'Graphic', value: '',
+        help: 'Optional. A logo mark or pattern set faintly behind the right-hand side. Decorative only, so it is hidden from screen readers.'
+      },
+      { k: 'decorSize', t: 'range', label: 'Size', min: 200, max: 1000, step: 20, unit: 'px', value: 640 },
+      { k: 'decorOpacity', t: 'range', label: 'Strength', min: 2, max: 40, step: 1, unit: '%', value: 10 }
+    ],
+
+    render: function (p, c) {
+      var s = c.s;
+      var lead = p.layout === 'lead';
+      var card = p.variant === 'card';
+      var right = !lead && p.side === 'right';
+      var ratio = /^(3\/2|4\/3|16\/9|1\/1)$/.test(p.ratio) ? p.ratio : '3/2';
+      var group = 'cb-nw-' + c.cls;
+
+      var list = (p.items || []).filter(function (it) { return it && String(it.title || '').trim(); });
+      if (p.sort !== 'manual') {
+        list = list.map(function (it, i) { return { it: it, i: i, k: (CB.isoDate(it.date) || {}).iso || '' }; })
+          .sort(function (a, b) {
+            if (a.k === b.k) return a.i - b.i;   // same day keeps the order typed
+            if (!a.k) return 1;                  // undated sink to the bottom
+            if (!b.k) return -1;
+            return a.k > b.k ? -1 : 1;
+          })
+          .map(function (x) { return x.it; });
+      }
+      var items = list.slice(0, c.clamp(Math.round(c.num(p.count, 4)), 1, 8));
+      var n = items.length;
+
+      var nets = NW_NETS.filter(function (x) { return p['share' + x[0].charAt(0).toUpperCase() + x[0].slice(1)]; });
+      var focus = { top: 'center top', bottom: 'center bottom', left: 'left center', right: 'right center' };
+
+      function plain(v) { return CB.plainMarks(v); }
+      function external(it) { return it.external ? ' target="_blank" rel="noopener"' : ''; }
+
+      function meta(it) {
+        var cat = p.showCat && it.category ? '<span class="cb-nw__cat">' + c.esc(it.category) + '</span>' : '';
+        var d = CB.isoDate(it.date);
+        var when = !p.showDate || !String(it.date || '').trim() ? ''
+          : d ? '<time class="cb-nw__date" datetime="' + c.attr(d.iso) + '">' + c.esc(nwDate(it.date, p.dateStyle)) + '</time>'
+          : '<span class="cb-nw__date">' + c.esc(String(it.date).trim()) + '</span>';
+        return cat || when ? '<p class="cb-nw__meta"><span class="cb-nw__metaIn">' + cat + when + '</span></p>' : '';
+      }
+
+      function picture(it, cls, alt, eager) {
+        if (!it.image) return '';
+        return '<div class="' + cls + '"' + (focus[it.focal] ? ' data-focus="' + c.attr(it.focal) + '"' : '') + '>' +
+          '<img src="' + c.url(it.image) + '" alt="' + c.attr(alt) + '" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async"></div>';
+      }
+
+      function read(it) {
+        if (p.readStyle === 'none' || !p.readText) return '';
+        return p.readStyle === 'button'
+          ? '<span class="cb-btn cb-btn--primary cb-nw__read" aria-hidden="true">' + c.esc(p.readText) + '</span>'
+          : '<span class="cb-nw__read" aria-hidden="true">' + c.esc(p.readText) + (it.external ? NW_ICON.out : NW_ICON.next) + '</span>';
+      }
+
+      /* A share link has to carry the story's full address. A link typed in
+         full is written straight into the markup and works anywhere. One that
+         starts with / is completed by the script from the page it lands on,
+         so its row ships hidden: where scripts are stripped there is no
+         address to share, and a button that shares a broken one is worse
+         than no button. */
+      function share(it) {
+        if (!nets.length && !p.shareCopy) return '';
+        var u = String(it.url || '').trim();
+        var full = /^https?:\/\//i.test(u);
+        var t = plain(it.title);
+        var links = nets.map(function (x) {
+          var mail = x[0] === 'email';
+          var say = mail ? 'Share by email' : 'Share on ' + x[1];
+          return '<a class="cb-nw__sh" href="' + c.attr(nwFill(x[2], u, t)) + '" data-pattern="' + c.attr(x[2]) + '"' +
+            (mail ? '' : ' target="_blank" rel="noopener"') + ' title="' + say + '">' + NW_ICON[x[0]] +
+            '<span class="cb-sr">' + say + (mail ? '' : ' (opens in a new tab)') + '</span></a>';
+        }).join('');
+        var copy = p.shareCopy
+          ? '<button class="cb-nw__sh cb-nw__copy" type="button" title="Copy link" hidden>' + NW_ICON.copy + '<span class="cb-sr">Copy link</span></button>'
+          : '';
+        return '<div class="cb-nw__share" role="group" aria-label="Share this story" data-url="' + c.attr(u) +
+          '" data-title="' + c.attr(t) + '"' + (full && nets.length ? '' : ' hidden') + '>' +
+          '<span class="cb-nw__shareLabel" aria-hidden="true">Share</span>' + links + copy + '</div>';
+      }
+
+      function story(it, i, cls) {
+        var foot = read(it) + share(it);
+        return c.dedent(`
+          <article class="${cls}" data-i="${i}">
+            ${picture(it, 'cb-nw__media', it.alt, i === 0)}
+            <div class="cb-nw__body">
+              ${meta(it)}
+              <h3 class="cb-nw__t"><a class="cb-nw__link" href="${c.url(it.url)}"${external(it)}>${c.rich(it.title)}${it.external ? '<span class="cb-sr"> (opens in a new tab)</span>' : ''}</a></h3>
+              ${p.showText && it.text ? '<p class="cb-nw__x">' + c.rich(it.text) + '</p>' : ''}
+              ${foot ? '<div class="cb-nw__foot">' + foot + '</div>' : ''}
+            </div>
+          </article>`);
+      }
+
+      var main;
+      if (lead && n) {
+        var rest = items.slice(1).map(function (it) {
+          return c.dedent(`
+            <li class="cb-nw__item">
+              ${p.thumbs ? picture(it, 'cb-nw__thumb', '', false) : ''}
+              <div class="cb-nw__itemBody">
+                ${meta(it)}
+                <h3 class="cb-nw__itemT"><a class="cb-nw__link" href="${c.url(it.url)}"${external(it)}>${c.rich(it.title)}${it.external ? '<span class="cb-sr"> (opens in a new tab)</span>' : ''}</a></h3>
+              </div>
+            </li>`);
+        }).join('\n');
+        main = c.dedent(`
+          <div class="cb-nw__leadGrid${n > 1 ? '' : ' cb-nw__leadGrid--solo'}">
+        ${c.indent(story(items[0], 0, 'cb-nw__story cb-nw__lead'), 2)}
+            ${n > 1 ? `<div class="cb-nw__more">
+              ${p.moreText ? '<p class="cb-nw__moreLabel">' + c.esc(p.moreText) + '</p>' : ''}
+              <ul class="cb-nw__list">
+        ${c.indent(rest, 8)}
+              </ul>
+            </div>` : ''}
+          </div>`);
+      } else {
+        var stories = items.map(function (it, i) { return story(it, i, 'cb-nw__story'); }).join('\n');
+        var tabs = n > 1 ? items.map(function (it, i) {
+          return c.dedent(`
+            <label class="cb-nw__tab">
+              <input class="cb-nw__radio" type="radio" name="${c.attr(group)}" data-i="${i}" data-title="${c.attr(plain(it.title))}"${i === 0 ? ' checked' : ''}>
+              <span class="cb-nw__bar" aria-hidden="true"></span>
+              ${p.showDate && CB.isoDate(it.date) ? '<span class="cb-nw__tabDate">' + c.esc(nwDate(it.date, 'short')) + '</span>' : ''}
+              <span class="cb-nw__tabT">${c.esc(plain(it.title))}</span>
+            </label>`);
+        }).join('\n') : '';
+        main = c.dedent(`
+          <div class="cb-nw__stage">
+        ${c.indent(stories, 2)}
+          </div>
+          ${tabs ? `<fieldset class="cb-nw__tabs">
+            <legend class="cb-sr">Choose a story</legend>
+        ${c.indent(tabs, 4)}
+          </fieldset>` : ''}`);
+      }
+
+      var all = p.allText ? '<a class="cb-nw__all" href="' + c.url(p.allUrl) + '">' + c.esc(p.allText) + NW_ICON.next + '</a>' : '';
+      var nav = !lead && n > 1 ? c.dedent(`
+        <div class="cb-nw__nav" hidden>
+          ${p.autoplay ? '<button class="cb-nw__btn cb-nw__pause" type="button" aria-pressed="false" title="Pause rotation" hidden>' + NW_ICON.pause + NW_ICON.play + '<span class="cb-sr">Pause rotation</span></button>' : ''}
+          <button class="cb-nw__btn cb-nw__prev" type="button" title="Previous story">${NW_ICON.prev}<span class="cb-sr">Previous story</span></button>
+          <span class="cb-nw__count" aria-hidden="true"><span class="cb-nw__now">1</span> / ${n}</span>
+          <button class="cb-nw__btn cb-nw__next" type="button" title="Next story">${NW_ICON.next}<span class="cb-sr">Next story</span></button>
+        </div>`) : '';
+      var heading = p.eyebrow || p.title || p.sub;
+
+      var html = c.dedent(`
+        <section class="${c.cls} cb-nw${lead ? ' cb-nw--lead' : ''}${card ? ' cb-nw--card' : ''}">
+          ${p.decor ? '<span class="cb-nw__decor" aria-hidden="true"></span>' : ''}
+          <div class="cb-wrap">
+            ${(heading || all || nav) ? `<header class="cb-nw__head">
+              ${heading ? `<div class="cb-nw__heading">
+                ${p.eyebrow ? '<p class="cb-nw__eyebrow">' + c.esc(p.eyebrow) + '</p>' : ''}
+                ${p.title ? '<h2 class="cb-nw__title">' + c.rich(p.title) + '</h2>' : ''}
+                ${p.sub ? '<p class="cb-nw__sub">' + c.rich(p.sub) + '</p>' : ''}
+              </div>` : ''}
+              ${(all || nav) ? `<div class="cb-nw__tools">
+        ${c.indent(nav, 8)}
+                ${all}
+              </div>` : ''}
+            </header>` : ''}
+        ${c.indent(main || '', 4)}
+            <p class="cb-sr cb-nw__live" aria-live="polite"></p>
+          </div>
+        </section>`);
+
+      /* The checked radio picks the story. Every story sits in the same grid
+         cell, so the stage is as tall as the tallest one and the page below
+         does not jump as they change; visibility, not display, so the fade
+         can run and the hidden ones still leave the tab order. */
+      var picks = lead ? '' : items.map(function (it, i) {
+        return `${s}:has(.cb-nw__radio[data-i="${i}"]:checked) .cb-nw__stage > .cb-nw__story[data-i="${i}"]`;
+      }).join(',\n        ');
+      var pickImgs = lead ? '' : items.map(function (it, i) {
+        return `${s}:has(.cb-nw__radio[data-i="${i}"]:checked) .cb-nw__stage > .cb-nw__story[data-i="${i}"] .cb-nw__media img`;
+      }).join(',\n        ');
+      var interval = c.clamp(c.num(p.interval, 8), 4, 20);
+
+      var css = `
+        ${s}.cb-nw {
+          position: relative; isolation: isolate; overflow: clip;
+          background: ${c.bg(p)}; padding-block: ${c.num(p.pad, 80)}px;
+          --cb-nw-t: ${interval}s;
+        }
+        ${p.decor ? `${s} .cb-nw__decor {
+          position: absolute; z-index: -1; top: 50%; right: 0; pointer-events: none;
+          width: ${c.clamp(c.num(p.decorSize, 640), 200, 1000)}px; max-width: 90%; aspect-ratio: 1;
+          translate: 24% -50%; opacity: ${c.clamp(c.num(p.decorOpacity, 10), 2, 40) / 100};
+          background: url("${c.url(p.decor)}") center / contain no-repeat;
+        }` : ''}
+
+        ${s} .cb-nw__head {
+          display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+          gap: 18px 40px; margin-bottom: clamp(26px, 3.6vw, 42px);
+        }
+        ${s} .cb-nw__heading { max-width: 660px; }
+        ${s} .cb-nw__eyebrow {
+          font-size: calc(.75em * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-eyebrow-weight, 700);
+          letter-spacing: calc(.12em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase;
+          color: var(--cb-brand-ink, var(--cb-brand)); margin-bottom: 12px;
+        }
+        ${s} .cb-nw__title {
+          font-size: calc(clamp(26px, 3.6vw, 38px) * var(--cb-h-scale, 1)); font-weight: var(--cb-h-weight, 800);
+          line-height: calc(1.15 + var(--cb-h-leading, 0)); letter-spacing: calc(-.02em + var(--cb-h-track, 0em));
+          text-wrap: balance;
+        }
+        ${s} .cb-nw__sub { margin-top: 10px; color: var(--cb-muted); }
+        ${s} .cb-nw__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+        ${s} .cb-nw__all {
+          display: inline-flex; align-items: center; gap: 8px; padding-block: 10px;
+          font-weight: 600; color: var(--cb-brand-ink, var(--cb-brand)); text-decoration: none;
+        }
+        ${s} .cb-nw__all:hover { text-decoration: underline; text-underline-offset: .2em; }
+        ${s} .cb-nw__ico { flex: none; display: block; }
+        ${s} .cb-nw__all .cb-nw__ico, ${s} .cb-nw__read .cb-nw__ico { transition: translate .25s ease; }
+        ${s} .cb-nw__all:hover .cb-nw__ico { translate: 3px 0; }
+
+        ${s} .cb-nw__nav { display: flex; align-items: center; gap: 8px; }
+        /* Each of these sets a display that outranks the hidden attribute, so
+           the hiding is restated or the script's controls show before it runs. */
+        ${s} .cb-nw__nav[hidden], ${s} .cb-nw__btn[hidden], ${s} .cb-nw__share[hidden], ${s} .cb-nw__sh[hidden] { display: none; }
+        ${s} .cb-nw__btn {
+          display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; margin: 0;
+          border-radius: 50%; border: 1px solid var(--cb-border); background: var(--cb-surface); color: var(--cb-ink);
+          cursor: pointer; transition: border-color .2s ease, color .2s ease;
+        }
+        ${s} .cb-nw__btn .cb-nw__ico { width: 18px; height: 18px; }
+        ${s} .cb-nw__btn:hover { border-color: var(--cb-brand); color: var(--cb-brand-ink, var(--cb-brand)); }
+        ${s} .cb-nw__pause .cb-nw__ico + .cb-nw__ico,
+        ${s} .cb-nw__pause[aria-pressed="true"] .cb-nw__ico { display: none; }
+        ${s} .cb-nw__pause[aria-pressed="true"] .cb-nw__ico + .cb-nw__ico { display: block; }
+        ${s} .cb-nw__count {
+          min-width: 3.6em; text-align: center; font-size: .85em; font-weight: 600;
+          color: var(--cb-muted); font-variant-numeric: tabular-nums;
+        }
+        ${s} .cb-nw__btn:focus-visible, ${s} .cb-nw__sh:focus-visible, ${s} .cb-nw__all:focus-visible {
+          outline: 2px solid var(--cb-brand-ink, var(--cb-brand)); outline-offset: 3px;
+        }
+
+        ${s} .cb-nw__story {
+          position: relative; display: grid; align-items: center; gap: clamp(24px, 4.5vw, 64px);
+          grid-template-columns: ${right ? 'minmax(0, 1fr) minmax(0, 1.15fr)' : 'minmax(0, 1.15fr) minmax(0, 1fr)'};
+        }
+        ${right ? `${s} .cb-nw__story > .cb-nw__media { order: 2; }` : ''}
+        ${s} .cb-nw__media, ${s} .cb-nw__thumb { position: relative; overflow: hidden; background: var(--cb-subtle); }
+        ${s} .cb-nw__media { aspect-ratio: ${ratio}; border-radius: calc(var(--cb-radius) * 1.2); }
+        ${s} .cb-nw__media img, ${s} .cb-nw__thumb img {
+          position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover;
+          transition: scale .8s cubic-bezier(.2,.7,.3,1);
+        }
+        ${s} [data-focus="top"] img { object-position: center top; }
+        ${s} [data-focus="bottom"] img { object-position: center bottom; }
+        ${s} [data-focus="left"] img { object-position: left center; }
+        ${s} [data-focus="right"] img { object-position: right center; }
+
+        ${s} .cb-nw__body { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
+        /* The dot between category and date sits in the gap before the date.
+           When the date wraps to a line of its own, that gap is pulled outside
+           the line by the negative margin and clipped, so no line starts with
+           a stray dot. */
+        ${s} .cb-nw__meta { overflow: hidden; line-height: 1.4; }
+        ${s} .cb-nw__metaIn { display: flex; flex-wrap: wrap; align-items: center; margin-left: -25px; }
+        ${s} .cb-nw__metaIn > * { position: relative; margin-left: 25px; }
+        ${s} .cb-nw__cat {
+          font-size: calc(.75em * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-eyebrow-weight, 700);
+          letter-spacing: calc(.12em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase;
+          color: var(--cb-brand-ink, var(--cb-brand));
+        }
+        ${s} .cb-nw__date { font-size: .85em; color: var(--cb-muted); font-variant-numeric: tabular-nums; }
+        ${s} .cb-nw__cat + .cb-nw__date::before {
+          content: ""; position: absolute; left: -14.5px; top: 50%; width: 4px; height: 4px; margin-top: -2px;
+          border-radius: 50%; background: currentColor;
+        }
+        ${s} .cb-nw__t {
+          font-size: calc(clamp(20px, 2.6vw, 28px) * var(--cb-h-scale, 1)); font-weight: var(--cb-h-weight, 700);
+          line-height: calc(1.2 + var(--cb-h-leading, 0)); letter-spacing: calc(-.015em + var(--cb-h-track, 0em));
+          text-wrap: balance;
+        }
+        /* One link per story, stretched over all of it by its ::after, so the
+           photo and the read label are targets without being second links. */
+        ${s} .cb-nw__link { color: inherit; text-decoration: none; }
+        ${s} .cb-nw__link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+        ${s} .cb-nw__story:hover .cb-nw__link, ${s} .cb-nw__item:hover .cb-nw__link {
+          text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .14em;
+        }
+        ${s} .cb-nw__link:focus-visible { outline: 2px solid var(--cb-brand-ink, var(--cb-brand)); outline-offset: 3px; }
+        @supports selector(:has(*)) {
+          ${s} .cb-nw__link:focus-visible { outline: none; }
+          ${s} .cb-nw__story:has(.cb-nw__link:focus-visible), ${s} .cb-nw__item:has(.cb-nw__link:focus-visible) {
+            outline: 3px solid var(--cb-brand-ink, var(--cb-brand)); outline-offset: 6px;
+            border-radius: calc(var(--cb-radius) * 1.2);
+          }
+        }
+        ${s} .cb-nw__x { color: var(--cb-muted); max-width: 62ch; }
+        ${s} .cb-nw__foot {
+          display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px;
+          align-self: stretch; margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--cb-border);
+        }
+        ${s} .cb-nw__read { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--cb-brand-ink, var(--cb-brand)); }
+        ${s} .cb-nw__read.cb-btn { margin: 0; }
+        ${s} .cb-nw__story:hover .cb-nw__read .cb-nw__ico { translate: 4px 0; }
+        ${s} .cb-nw__share { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        ${s} .cb-nw__shareLabel {
+          margin-right: 4px; font-size: .75em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cb-muted);
+        }
+        ${s} .cb-nw__sh {
+          display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; margin: 0;
+          border-radius: 50%; border: 1px solid var(--cb-border); background: transparent; color: var(--cb-ink);
+          cursor: pointer; text-decoration: none; transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+        }
+        ${s} .cb-nw__sh:hover, ${s} .cb-nw__sh.is-done { background: var(--cb-brand); border-color: var(--cb-brand); color: var(--cb-on-brand, #fff); }
+
+        ${lead ? `
+        ${s} .cb-nw__leadGrid {
+          display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+          gap: clamp(28px, 4.5vw, 64px); align-items: start;
+        }
+        ${s} .cb-nw__leadGrid--solo { grid-template-columns: minmax(0, 1fr); max-width: 860px; }
+        ${s} .cb-nw__lead { display: flex; flex-direction: column; align-items: stretch; gap: 22px; }
+        ${s} .cb-nw__lead:hover .cb-nw__media img, ${s} .cb-nw__item:hover .cb-nw__thumb img { scale: 1.04; }
+        ${s} .cb-nw__moreLabel {
+          padding-bottom: 14px; border-bottom: 2px solid var(--cb-brand);
+          font-size: calc(.75em * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-eyebrow-weight, 700);
+          letter-spacing: calc(.12em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase;
+        }
+        ${s} .cb-nw__list { display: grid; margin: 0; padding: 0; list-style: none; }
+        ${s} .cb-nw__item {
+          position: relative; display: grid; gap: 18px; align-items: center; padding-block: 18px;
+          grid-template-columns: ${p.thumbs ? '112px minmax(0, 1fr)' : 'minmax(0, 1fr)'};
+          border-bottom: 1px solid var(--cb-border);
+        }
+        ${s} .cb-nw__thumb { aspect-ratio: 4 / 3; border-radius: calc(var(--cb-radius) * .7); }
+        ${s} .cb-nw__itemBody { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        ${s} .cb-nw__itemT {
+          font-size: 1.12em; font-weight: var(--cb-h-weight, 700);
+          line-height: calc(1.3 + var(--cb-h-leading, 0)); letter-spacing: calc(-.01em + var(--cb-h-track, 0em));
+        }
+        ${card ? `${s} .cb-nw__lead {
+          gap: 0; overflow: hidden; background: var(--cb-surface); border: 1px solid var(--cb-border);
+          border-radius: calc(var(--cb-radius) * 1.4); box-shadow: 0 30px 60px -44px rgba(20,18,16,.5);
+        }
+        ${s} .cb-nw__lead > .cb-nw__media { border-radius: 0; }
+        ${s} .cb-nw__lead > .cb-nw__body { padding: 24px 28px 28px; }` : ''}
+        ` : `
+        ${s} .cb-nw__stage { display: grid;${p.swipe ? ' touch-action: pan-y;' : ''} }
+        ${s} .cb-nw__stage > .cb-nw__story {
+          grid-area: 1 / 1; visibility: hidden; opacity: 0;
+          transition: opacity .5s ease, visibility 0s linear .5s;
+        }
+        ${s} .cb-nw__stage > .cb-nw__story .cb-nw__media img { scale: 1.06; transition-duration: 1.4s; }
+        ${picks ? picks + ',' : ''}
+        ${s}:not(:has(.cb-nw__radio:checked)) .cb-nw__stage > .cb-nw__story[data-i="0"] {
+          visibility: visible; opacity: 1; transition-delay: 0s;
+        }
+        ${pickImgs ? pickImgs + ',' : ''}
+        ${s}:not(:has(.cb-nw__radio:checked)) .cb-nw__stage > .cb-nw__story[data-i="0"] .cb-nw__media img { scale: 1; }
+        ${card ? `${s} .cb-nw__stage > .cb-nw__story {
+          gap: 0; align-items: stretch; overflow: hidden; background: var(--cb-surface); border: 1px solid var(--cb-border);
+          border-radius: calc(var(--cb-radius) * 1.4); box-shadow: 0 30px 60px -44px rgba(20,18,16,.5);
+        }
+        ${s} .cb-nw__stage > .cb-nw__story > .cb-nw__media { border-radius: 0; align-self: stretch; }
+        ${s} .cb-nw__stage > .cb-nw__story > .cb-nw__body { justify-content: center; padding: clamp(24px, 4vw, 52px); }` : ''}
+
+        ${s} .cb-nw__tabs {
+          display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px;
+          margin: clamp(28px, 4vw, 44px) 0 0; padding: 0; border: 0; min-inline-size: 0;
+        }
+        /* Labels left behind by an editor that strips inputs would do nothing. */
+        ${s}:not(:has(.cb-nw__radio)) .cb-nw__tabs { display: none; }
+        ${s} .cb-nw__tab {
+          position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 18px;
+          color: var(--cb-muted); cursor: pointer; transition: color .2s ease;
+        }
+        ${s} .cb-nw__tab:hover, ${s} .cb-nw__tab:has(.cb-nw__radio:checked) { color: var(--cb-ink); }
+        ${s} .cb-nw__radio { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+        ${s} .cb-nw__tab:has(.cb-nw__radio:focus-visible) {
+          outline: 2px solid var(--cb-brand-ink, var(--cb-brand)); outline-offset: 6px; border-radius: calc(var(--cb-radius) * .3);
+        }
+        ${s} .cb-nw__bar {
+          position: absolute; top: 0; left: 0; right: 0; height: 3px; overflow: hidden;
+          border-radius: 999px; background: var(--cb-border);
+        }
+        ${s} .cb-nw__bar::after {
+          content: ""; position: absolute; inset: 0; background: var(--cb-brand);
+          transform: scaleX(0); transform-origin: left center; transition: transform .45s cubic-bezier(.2,.7,.3,1);
+        }
+        ${s} .cb-nw__tab:has(.cb-nw__radio:checked) .cb-nw__bar::after,
+        ${s}:not(:has(.cb-nw__radio:checked)) .cb-nw__tab:first-of-type .cb-nw__bar::after { transform: scaleX(1); }
+        ${s} .cb-nw__tabDate { font-size: .75em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+        ${s} .cb-nw__tabT {
+          font-size: .92em; font-weight: 600; line-height: 1.4;
+          display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+        }
+        ${p.autoplay ? `/* The bar under the current headline fills over the story's time and
+           the script moves on when it ends, so holding the animation holds the
+           rotation, with the time left kept rather than started over. The
+           hold travels as a variable: the animation shorthand resets the play
+           state, and the rule that sets it is the more specific one. */
+        ${s}.is-auto .cb-nw__tab:has(.cb-nw__radio:checked) .cb-nw__bar::after {
+          transition: none; animation: cb-nw-fill var(--cb-nw-t, 8s) linear both var(--cb-nw-play, running);
+        }
+        ${s}.is-auto:hover, ${s}.is-auto:focus-within, ${s}.is-paused { --cb-nw-play: paused; }
+        @keyframes cb-nw-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }` : ''}
+
+        /* Without :has() nothing can pick a story, so every story is listed. */
+        @supports not selector(:has(*)) {
+          ${s} .cb-nw__stage { gap: 56px; }
+          ${s} .cb-nw__stage > .cb-nw__story { grid-area: auto; visibility: visible; opacity: 1; }
+          ${s} .cb-nw__stage > .cb-nw__story .cb-nw__media img { scale: 1; }
+          ${s} .cb-nw__tabs { display: none; }
+        }`}
+
+        @media (max-width: 860px) {
+          ${lead ? '' : s + ' .cb-nw__tools { flex: 1 1 100%; justify-content: space-between; }'}
+          ${s} .cb-nw__story, ${s} .cb-nw__leadGrid { grid-template-columns: minmax(0, 1fr); }
+          ${card ? '' : s + ' .cb-nw__story { gap: 22px; }'}
+          ${s} .cb-nw__story > .cb-nw__media { order: 0; }
+          ${card && !lead ? `${s} .cb-nw__stage > .cb-nw__story > .cb-nw__body { padding: 24px; }` : ''}
+          ${lead ? '' : `/* Headlines would be a word or two wide here, so the strip keeps only
+             its bars; each label keeps its words for a screen reader. */
+          ${s} .cb-nw__tabs { gap: 8px; }
+          ${s} .cb-nw__tab { justify-content: center; height: 32px; padding-top: 0; }
+          ${s} .cb-nw__bar { top: calc(50% - 2px); height: 4px; }
+          ${s} .cb-nw__tabDate, ${s} .cb-nw__tabT {
+            position: absolute; width: 1px; height: 1px; overflow: hidden;
+            clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+          }`}
+        }
+        @media (max-width: 520px) {
+          ${s} .cb-nw__item { grid-template-columns: ${p.thumbs ? '88px minmax(0, 1fr)' : 'minmax(0, 1fr)'}; gap: 14px; }
+        }`;
+
+      var js = c.wrap(c.cls, `
+        var radios = Array.prototype.slice.call(root.querySelectorAll(".cb-nw__radio"));
+        var live = root.querySelector(".cb-nw__live");
+        /* Radio groups are document-wide, so a second copy of this block gets
+           a group of its own or the two would share one selection. By the time
+           this runs the copies have already shared one, and the later copy's
+           first story took the selection from the earlier one, so each copy
+           also takes its own back. */
+        if (copy > 0) radios.forEach(function (r) { r.name = r.name + "-" + copy; });
+        if (radios.length && !radios.some(function (r) { return r.checked; })) radios[0].checked = true;
+
+        /* Share links: a story link that is not a full address is completed
+           against the page's own and the row shown, and Copy link appears only
+           where the clipboard can be written. */
+        Array.prototype.forEach.call(root.querySelectorAll(".cb-nw__share"), function (row) {
+          var abs = "";
+          try { abs = new URL(row.getAttribute("data-url") || "", document.baseURI).href; } catch (e) { abs = ""; }
+          if (!/^https?:/.test(abs)) return;
+          var title = row.getAttribute("data-title") || "";
+          var nets = row.querySelectorAll("[data-pattern]");
+          Array.prototype.forEach.call(nets, function (a) {
+            a.href = a.getAttribute("data-pattern").replace("{u}", encodeURIComponent(abs)).replace("{t}", encodeURIComponent(title));
+          });
+          if (nets.length) row.hidden = false;
+          var btn = row.querySelector(".cb-nw__copy");
+          if (!btn || !navigator.clipboard || !window.isSecureContext) return;
+          var label = btn.querySelector(".cb-sr");
+          btn.hidden = false;
+          row.hidden = false;
+          btn.addEventListener("click", function () {
+            navigator.clipboard.writeText(abs).then(function () {
+              btn.classList.add("is-done");
+              btn.title = "Link copied";
+              if (label) label.textContent = "Link copied";
+              if (live) live.textContent = "Link copied";
+              setTimeout(function () {
+                btn.classList.remove("is-done");
+                btn.title = "Copy link";
+                if (label) label.textContent = "Copy link";
+              }, 2000);
+            }, function () {});
+          });
+        });
+
+        var stage = root.querySelector(".cb-nw__stage");
+        var n = radios.length;
+        if (!stage || n < 2 || !(window.CSS && CSS.supports && CSS.supports("selector(:has(*))"))) return;
+        var nav = root.querySelector(".cb-nw__nav");
+        var now = root.querySelector(".cb-nw__now");
+        function cur() {
+          for (var i = 0; i < n; i++) if (radios[i].checked) return i;
+          return 0;
+        }
+        function sync() { if (now) now.textContent = String(cur() + 1); }
+        function show(i, say) {
+          i = ((i % n) + n) % n;
+          radios[i].checked = true;
+          sync();
+          if (say && live) live.textContent = "Story " + (i + 1) + " of " + n + ": " + (radios[i].getAttribute("data-title") || "");
+        }
+        radios.forEach(function (r) { r.addEventListener("change", sync); });
+        if (nav) {
+          nav.hidden = false;
+          nav.querySelector(".cb-nw__prev").addEventListener("click", function () { show(cur() - 1, true); });
+          nav.querySelector(".cb-nw__next").addEventListener("click", function () { show(cur() + 1, true); });
+        }
+        ${p.swipe ? `/* A sideways drag of a finger or pen changes story; an upright one
+           scrolls the page as usual, and a mouse is left alone to select text. */
+        var x0 = null, y0 = 0;
+        stage.addEventListener("pointerdown", function (e) {
+          if (e.pointerType === "mouse") return;
+          x0 = e.clientX; y0 = e.clientY;
+        });
+        stage.addEventListener("pointerup", function (e) {
+          if (x0 === null) return;
+          var dx = e.clientX - x0, dy = e.clientY - y0;
+          x0 = null;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) show(cur() + (dx < 0 ? 1 : -1), true);
+        });
+        stage.addEventListener("pointercancel", function () { x0 = null; });` : ''}
+        ${p.autoplay ? `var pause = root.querySelector(".cb-nw__pause");
+        var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (pause && !still) {
+          root.classList.add("is-auto");
+          pause.hidden = false;
+          root.addEventListener("animationend", function (e) {
+            if (e.animationName === "cb-nw-fill") show(cur() + 1, false);
+          });
+          pause.addEventListener("click", function () {
+            pause.setAttribute("aria-pressed", root.classList.toggle("is-paused") ? "true" : "false");
+          });
+        }` : ''}`);
+
+      return { html: html, css: css, js: js };
     }
   });
 
