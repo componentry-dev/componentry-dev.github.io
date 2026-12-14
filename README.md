@@ -55,7 +55,7 @@ so the deploy that introduces it is the last one that can go stale.
 
 ---
 
-## The 44 components
+## The 45 components
 
 | Category | Component | Notes |
 |---|---|---|
@@ -72,6 +72,7 @@ so the deploy that introduces it is the last one that can go stale.
 | | Timeline | Alternating or single-column, staggered reveal |
 | | Pricing Table | Highlighted tier, monthly/annual switch, unavailable-feature syntax |
 | | Webinar Library | Recorded and upcoming sessions, newest first. Sorted when the code is generated, not in the browser, so the order survives an editor that strips scripts |
+| | Featured News | Newsroom stories for a home page, in two layouts from one list. **Spotlight** shows one story at a time with every headline in a strip beneath it, so a reader sees what the other stories are rather than how many dots there are, and goes straight to one. The strip is a real radio group and `:has()` picks the story, so choosing one needs no JavaScript; the arrows, swipe and an optional rotation come from script. The rotation is off until chosen, holds while hovered or focused, ships with a pause button and stays still under reduced motion. **Lead and headlines** shows the newest story large with the next few beside it, and nothing moves. Each story is one link however much of it you click. Newest first when the code is generated, with a cap on how many show, so older stories can stay in the list. Share to LinkedIn, Facebook, X or email, and Copy link where the clipboard works. A story link starting with `/` is completed from the page it lands on, and until a script has done that its share row stays hidden rather than share a broken address. Pastes from a spreadsheet |
 | | Kinetic Text Reveal | A statement that assembles as it scrolls in, by line, word or letter. The split happens when the code is generated, not by a script in the browser — so it is the CSS-only version of an effect every library builds with JavaScript. The whole sentence stays on the heading as its accessible name, and the pieces are hidden from the accessibility tree |
 | | Table | Ships empty and offers **Import cells** first — paste a block from a spreadsheet and it builds the table. A real `<table>` with sticky row labels, optional image/flag/button column headers, automatic right-alignment for numeric columns, and a zero-JS “only show differences” filter — which rows are identical is worked out when the code is generated, not in the browser |
 | | Article | Long-form copy or any plain section of text — leave the eyebrow, title and byline empty and nothing sits above it. Formatted by sight in a small editor: bold, italic, links, headings, quotes, lists, dividers and images; Small, Normal, Large and Extra large paragraphs from the type scale; left, centred, right or justified, for the whole block or one paragraph; and text, muted or copper from the palette, for a paragraph or a few words. Paragraph spacing, a full-width option and two columns for long copy. Justified text is hyphenated so it does not open gaps, keeps each last line left, and is left-aligned on phones. Or type the marks — `##`, `{large center}`, `[words]{brand}`, `-`, `>`, `![alt](url)`, `[text](url)`, `**bold**` — which the editor writes too, so the two never disagree. Converted when the code is generated, so there is no parser in the page and the result is ordinary HTML. Zero JS |
@@ -241,7 +242,7 @@ the wrong link colour, add one rule to your theme:
 
 Every component is exported, pushed through a **real editor engine**, read back, re-mounted
 and functionally probed. Run `test/wysiwyg.html` to reproduce this — 8 insertion paths ×
-44 components, 352 round-trips, 231 assertions.
+45 components, 360 round-trips, 246 assertions.
 
 Run it in a **desktop-width window**. Several blocks deliberately drop a behaviour below a
 breakpoint — sticky pinning, multi-column spans — and the probes assert whichever branch
@@ -251,14 +252,14 @@ are measured at 1280px.
 
 | Insertion path | Fully working | Keeps CSS | Keeps JS |
 |---|---|---|---|
-| **Code / embed block** (verbatim) | **44/44** | yes | yes |
-| **TinyMCE**, permissive config | **44/44** | yes | yes |
-| **DOMPurify**, style+script allowed | **44/44** | yes | yes |
-| DOMPurify, defaults | 31/44 | yes | no |
-| GrapesJS (page builder) | 28/44 | yes | no |
-| `wp_kses_post` (approximated) | 12/44 | no | no |
-| TinyMCE, stock config | 12/44 | no | no |
-| Quill | 0/44 | no | no |
+| **Code / embed block** (verbatim) | **45/45** | yes | yes |
+| **TinyMCE**, permissive config | **45/45** | yes | yes |
+| **DOMPurify**, style+script allowed | **45/45** | yes | yes |
+| DOMPurify, defaults | 32/45 | yes | no |
+| GrapesJS (page builder) | 29/45 | yes | no |
+| `wp_kses_post` (approximated) | 12/45 | no | no |
+| TinyMCE, stock config | 12/45 | no | no |
+| Quill | 0/45 | no | no |
 
 The pattern is consistent and worth internalising:
 
@@ -344,7 +345,7 @@ pages the library actually ships, rather than on an abstract five:
 | Product page | 5 | 74.3 kB CSS | **32.2 kB** | −57% |
 | Capability page | 5 | 75.3 kB CSS | **33.9 kB** | −55% |
 | Landing page | 6 | 82.5 kB CSS | **30.8 kB** | −63% |
-| All 44 | 44 | 617.0 kB CSS | **177.0 kB** | −71% |
+| All 45 | 45 | 643.5 kB CSS | **193.7 kB** | −70% |
 
 Both columns count the same thing: every byte of CSS the page needs. The shared column
 includes the one copy of the reset, which an earlier version of this table left out — the
@@ -665,8 +666,8 @@ Selecting a block always shows its properties, from the top, even if Design toke
 the tab open.
 
 Before this, a block's panel averaged 2,829px, nearly four screens, and the shared
-Advanced section was 1,478px of that on every block. The median panel now opens at
-902px, and ten of the 44 fit without scrolling at all.
+Advanced section was 1,478px of that on every block. When the folding shipped, the
+median panel opened at 902px and ten blocks fit without scrolling at all.
 - **Design tokens** — colour, type and shape shared by every block, with six presets.
 
 Headline and body fields accept line breaks, plus `**bold**` and `*italic*`.
@@ -678,7 +679,7 @@ with `Shift` by ten; a number outside the range is pulled back into it when you 
 
 ### Advanced controls (every component)
 
-Applied centrally, so they behave identically on all 44 blocks:
+Applied centrally, so they behave identically on all 45 blocks:
 
 | Control | Why it's there |
 |---|---|
@@ -700,7 +701,7 @@ The three type controls only appear where they can do something. Logo Marquee,
 Announcement Bar and Jump Links have no heading, and Table has none until it is
 given cells, so none of them is offered heading size or heading letter spacing;
 every other block is. A control that cannot change anything is just noise, and
-Advanced repeats on all 44 blocks.
+Advanced repeats on all 45 blocks.
 
 
 ### Typography (Design tokens → Typography)
@@ -745,9 +746,9 @@ counted per component:
 
 | Control group | Reaches |
 |---|---|
-| Body size · letter spacing · line height | **44 of 44** |
-| Heading size · letter spacing · line height · weight | **40 of 44** |
-| Eyebrow size · letter spacing · weight | **29 of 44** |
+| Body size · letter spacing · line height | **45 of 45** |
+| Heading size · letter spacing · line height · weight | **41 of 45** |
+| Eyebrow size · letter spacing · weight | **30 of 45** |
 
 All four heading misses are correct rather than gaps. Logo Marquee, Announcement
 Bar and Jump Links have no heading — which is why they are not offered the
@@ -1206,7 +1207,7 @@ thing anyone did was delete somebody else's page.
 
 Four starters sit above the component list instead, each dropping a ready arrangement you
 can edit down: **Landing page**, **Product page**, **Capability page**, **Support page**.
-Search finds them by name too. Quicker than deciding which of 44 blocks belong together
+Search finds them by name too. Quicker than deciding which of 45 blocks belong together
 before you've seen any of them.
 
 ### Contrast, while you choose
@@ -1298,7 +1299,7 @@ js/components/
   heroes.js             parallax-banner, video-hero, split-hero, cta-banner, hero-slider,
                         announcement, footage-type
   content.js            card-grid, feature-grid, stats-counter, timeline, pricing,
-                        webinar-grid, kinetic-text, table, article, steps,
+                        webinar-grid, news, kinetic-text, table, article, steps,
                         data-bars, people
   interactive.js        accordion, tabs, carousel, testimonials, jump-links,
                         video-library, calculator
@@ -1310,7 +1311,7 @@ js/components/
   diagram.js            hotspot-diagram
   territory.js          territory-map, with the state outlines tools/us-map writes into it
 test/
-  gallery.html          Renders all 44 through the real export path; reports failures,
+  gallery.html          Renders all 45 through the real export path; reports failures,
                         and fails if any laid-out image reserves no space for
                         itself — the omission half of Cumulative Layout Shift —
                         or if any block, laid out alone in a 390px frame, is
@@ -1333,12 +1334,12 @@ test/
                         Parallax Banner turning bold, and the Hero Slider held to the same rules once it carries the same effect;
                         plays the slider's background video against a real clip,
                         and runs its timing on a clock the test moves on exactly;
-                        249 assertions
+                        255 assertions
   wysiwyg.html          Drives TinyMCE, GrapesJS, Quill and DOMPurify for real;
-                        352 round-trips, then functionally probes what survives.
+                        360 round-trips, then functionally probes what survives.
                         Structured data (JSON-LD) is left in the markup rather
                         than run as script, so a stripped editor that keeps it
-                        is credited for it; 233 assertions
+                        is credited for it; 246 assertions
   degrade.html          Removes one CSS capability at a time (background-clip,
                         gradients, clip-path, backdrop-filter, images, scroll
                         timelines) and reports text that becomes unreadable.
@@ -1514,8 +1515,8 @@ copy it fetched ten minutes ago — which is how one intermittent carousel failu
 survived two rounds of "fixes" that were never actually running.
 ```
 
-**Sixteen harnesses, 1,039 assertions**, plus two that report coverage rather than a count:
-`gallery.html` builds all 44 through the real export path, and `degrade.html` judges all 44
+**Sixteen harnesses, 1,058 assertions**, plus two that report coverage rather than a count:
+`gallery.html` builds all 45 through the real export path, and `degrade.html` judges all 45
 under six separate CSS failures. Every one is green at the build in `version.txt`.
 
 Open the files in `test/` in a browser — each prints a pass/fail banner at the top.
@@ -1577,6 +1578,9 @@ Then add the file to the `<script>` list in `index.html`.
 **Field types:** `text` · `textarea` · `number` · `range` · `color` · `select` ·
 `toggle` · `url` · `image` · `datetime` · `list` · `section`.
 Add `when: { otherKey: [value] }` to any field to show it conditionally.
+A `section` opens in the panel when it holds something to write (text, a list, an
+image); add `folded: true` to one that only holds optional dressing, like a
+background graphic, so it starts folded with the settings.
 
 **Rules for `render`:**
 

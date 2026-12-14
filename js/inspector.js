@@ -1209,7 +1209,7 @@ CB.Inspector = (function () {
 
     var current = null;
     fieldsDef.forEach(function (field) {
-      if (field.t === 'section') { current = group(field.label); return; }
+      if (field.t === 'section') { current = group(field.label); current.folded = !!field.folded; return; }
 
       /* Column extras are edited from inside the grid, which owns how many
          columns there are. Two places to add a column is one place too many,
@@ -1241,8 +1241,11 @@ CB.Inspector = (function () {
     groups.forEach(function (g) {
       if (!g.label) return;
       var key = panel + ':' + g.label;
+      /* A section opens when it holds something to write, unless it says it
+         is optional dressing: an image picker makes a section look like
+         content when the image is decoration nobody has to set. */
       g.open = key in folds ? !!folds[key]
-        : opts.fold !== 'settings' || g.items.some(function (it) { return isContent(it.field); });
+        : opts.fold !== 'settings' || (!g.folded && g.items.some(function (it) { return isContent(it.field); }));
     });
 
     var none = el('p', 'ig__none');
