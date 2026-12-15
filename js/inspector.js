@@ -287,6 +287,16 @@ CB.Inspector = (function () {
         });
         num.addEventListener('focus', function () { num.select(); });
 
+        /* The value can also change from outside the panel: an image dragged on
+           the canvas moves its own sliders. */
+        wrap.refresh = function () {
+          var n = parseFloat(get());
+          if (isNaN(n) || n === current) return;
+          current = n;
+          input.value = n;
+          show(n);
+        };
+
         row.appendChild(input); row.appendChild(box);
         wrap.appendChild(row);
         break;
@@ -1378,7 +1388,9 @@ CB.Inspector = (function () {
         var note = el('p', 'fld__note');
         note.setAttribute('aria-live', 'polite');
         node.appendChild(note);
+        var own = node.refresh;
         node.refresh = function () {
+          if (own) own();
           var n = field.note(props) || '';
           if (note.textContent !== n) note.textContent = n;
           note.hidden = !n;

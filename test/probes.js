@@ -363,6 +363,19 @@ window.CBProbe = (function () {
     t.ok('closes', !box.hasAttribute('open'));
   });
 
+  register('image', function (root, t) {
+    var frame = q(root, '.cb-im__frame'), img = q(root, '.cb-im__img');
+    t.ok('the image survived, in its frame', !!img && !!frame && frame.contains(img));
+    if (!img) return;
+    t.ok('and it still has an alt attribute', img.hasAttribute('alt'));
+    var F = frame.getBoundingClientRect(), I = img.getBoundingClientRect();
+    t.ok('the frame keeps its shape', Math.abs(F.width / F.height - 16 / 9) < .02, Math.round(F.width) + ' x ' + Math.round(F.height));
+    t.ok('the image is drawn at its scale', Math.abs(I.height / F.height - .7) < .01, (I.height / F.height).toFixed(3));
+    t.ok('undistorted', getComputedStyle(img).objectFit === 'contain');
+    t.ok('in the middle of the frame',
+         Math.abs((I.left + I.right) - (F.left + F.right)) < 2 && Math.abs((I.top + I.bottom) - (F.top + F.bottom)) < 2);
+  });
+
   register('logo-marquee', function (root, t) {
     var track = q(root, '.cb-mq__track');
     t.ok('logos rendered', qa(root, '.cb-mq__item').length >= 6);

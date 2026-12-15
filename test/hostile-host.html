@@ -102,7 +102,7 @@ video { width: 100% !important; }
 (function () {
   var picks = ['card-grid', 'accordion', 'pricing', 'split-hero', 'countdown', 'parallax-banner',
                'bento-grid', 'sticky-stack', 'finish-switcher', 'spec-strip', 'hotspot-diagram',
-               'hero-slider', 'webinar-grid', 'news'];
+               'hero-slider', 'webinar-grid', 'news', 'image'];
   var instances = picks.map(function (id, n) {
     return {
       uid: 'h' + n,
@@ -157,6 +157,13 @@ video { width: 100% !important; }
         cs(document.querySelector('#paste-a .cb-cg__grid'), 'list-style-type'));
   check('images not given host magenta border',
         parseFloat(cs(hostImgRule, 'border-top-width')) === 0, cs(hostImgRule, 'border-top-width'));
+  /* img { width: 100% !important } is what this theme says, and it is common.
+     On the Image block it would undo the one thing the block is for. */
+  var imF = document.querySelector('#paste-a .cb-im__frame').getBoundingClientRect();
+  var imI = document.querySelector('#paste-a .cb-im__img').getBoundingClientRect();
+  check('an image keeps the scale it was given (host says width: 100% !important)',
+        Math.abs(imI.width / imF.width - .7) < .005 && Math.abs(imI.height / imF.height - .7) < .005,
+        (imI.width / imF.width).toFixed(3) + ' x ' + (imI.height / imF.height).toFixed(3));
   check('component grid actually laid out in columns',
         cs(document.querySelector('#paste-a .cb-cg__grid'), 'display') === 'grid');
   check('heading colour not hijacked (host says magenta)',

@@ -1,10 +1,245 @@
 ﻿/* ============================================================================
-   Media & utility — before/after, gallery, marquee, countdown, video facade
+   Media & utility — image, before/after, gallery, marquee, countdown, video facade
    ========================================================================== */
 (function () {
   'use strict';
 
   var CAT = 'Media & Utility';
+
+  /* --------------------------------------------------------------------- */
+  /* Image                                                                  */
+  /* --------------------------------------------------------------------- */
+
+  /* The sample picture: a cable spool with nothing behind it, so a new block
+     shows what a transparent PNG does in the frame rather than a grey box.
+     The gradient keeps the id ph() uses, which is how Preflight knows a
+     placeholder from an image somebody chose. */
+  var CUTOUT = 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">' +
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#d9a987"/><stop offset=".45" stop-color="#96694c"/><stop offset="1" stop-color="#5a3c2b"/>' +
+    '</linearGradient><linearGradient id="f" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#93877d"/><stop offset="1" stop-color="#433b35"/></linearGradient></defs>' +
+    '<rect x="150" y="110" width="500" height="380" fill="url(#g)"/>' +
+    '<path d="' + Array.apply(null, Array(19)).map(function (_, i) {
+      return 'M' + (175 + i * 25) + ' 110v380';
+    }).join('') + '" stroke="#3f2a1e" stroke-opacity=".45" stroke-width="4"/>' +
+    '<rect x="80" y="20" width="90" height="560" rx="26" fill="url(#f)"/>' +
+    '<rect x="630" y="20" width="90" height="560" rx="26" fill="url(#f)"/></svg>');
+
+  var SHAPES = [['21/9', 'Wide, 21 : 9'], ['16/9', '16 : 9'], ['3/2', '3 : 2'], ['4/3', '4 : 3'],
+                ['1/1', 'Square'], ['4/5', 'Portrait, 4 : 5']];
+  var SHAPED = SHAPES.map(function (o) { return o[0]; });
+
+  /* What the frame does at one width: the shape it takes, whether the image
+     fills it, and how big the image is. The export, the panel and the canvas
+     all ask here, so the three cannot disagree about which slider is in charge. */
+  function imFrame(p, phone) {
+    var shape = phone && p.phoneShape && p.phoneShape !== 'same' ? p.phoneShape : p.shape;
+    var auto = shape === 'auto';
+    var fill = !auto && p.fit === 'fill';
+    var own = phone ? CB.num(p.phoneScale, 0) : 0;
+    var key = fill ? 'zoom' : phone ? 'phoneScale' : 'scale';
+    var s = fill ? CB.clamp(CB.num(p.zoom, 100), 100, 300)
+      : own > 0 ? own
+      /* A frame that fills on a desktop and follows the image on a phone never
+         showed the Scale slider, so it must not be ruled by what it says. */
+      : phone && p.fit === 'fill' && p.shape !== 'auto' ? 100
+      : CB.num(p.scale, 70);
+    return {
+      shape: shape, auto: auto, fill: fill, key: key,
+      s: CB.clamp(s, 5, 300) / 100,
+      x: CB.clamp(CB.num(p.x, 50), 0, 100) / 100,
+      y: CB.clamp(CB.num(p.y, 50), 0, 100) / 100
+    };
+  }
+
+  function byHand() { return 'Or do it on the canvas: drag the image to move it, pull a corner to scale it.'; }
+
+  CB.register({
+    id: 'image',
+    name: 'Image',
+    category: CAT,
+    icon: '▨',
+    blurb: 'One picture, logo or transparent PNG in a frame. Scale it and move it inside the frame, with its own size on phones.',
+
+    /* Lets the canvas move and scale the image by hand (see the canvas script
+       in export.js). `at` is where the settings put it at each width; `set`
+       writes back where it was dropped. */
+    place: {
+      frame: '.cb-im__frame',
+      image: '.cb-im__img',
+      vars: { s: '--cb-im-s', x: '--cb-im-x', y: '--cb-im-y' },
+      at: function (p) { return { desktop: imFrame(p, false), phone: imFrame(p, true) }; },
+      set: function (p, v) {
+        var f = imFrame(p, v.phone);
+        function pct(n, lo, hi) { return +CB.clamp(n * 100, lo, hi).toFixed(1); }
+        if (v.scaled) p[f.key] = pct(v.s, f.fill ? 100 : 5, 300);
+        else { p.x = pct(v.x, 0, 100); if (!f.auto) p.y = pct(v.y, 0, 100); }
+      }
+    },
+
+    props: [
+      { t: 'section', label: 'Image' },
+      { k: 'image', t: 'image', label: 'Image', value: CUTOUT,
+        help: 'A PNG, JPG, SVG or WebP. Transparent parts stay transparent, so the frame shows through them.' },
+      { k: 'alt', t: 'text', label: 'Alt text', value: '',
+        help: 'What the picture shows, for anyone who cannot see it. Leave it empty if the picture is only decoration.' },
+      { k: 'scale', t: 'range', label: 'Scale', min: 5, max: 300, step: 1, unit: '%', value: 70,
+        when: [{ fit: ['whole'] }, { shape: ['auto'] }], note: byHand,
+        help: '100% is the largest the whole image can be inside the frame. Past that it runs over the edges and is cropped.' },
+      { k: 'zoom', t: 'range', label: 'Scale', min: 100, max: 300, step: 1, unit: '%', value: 100,
+        when: [{ fit: ['fill'], shape: SHAPED }, { fit: ['fill'], phoneShape: SHAPED }], note: byHand,
+        help: '100% just fills the frame. Past that it zooms in.' },
+      { k: 'x', t: 'range', label: 'Position across', min: 0, max: 100, step: 1, unit: '%', value: 50,
+        help: '0% puts the image against the left edge of the frame, 100% against the right. It has no effect when the image is exactly as wide as the frame.' },
+      { k: 'y', t: 'range', label: 'Position down', min: 0, max: 100, step: 1, unit: '%', value: 50,
+        when: [{ shape: SHAPED.concat('height') }, { phoneShape: SHAPED }],
+        help: '0% puts the image against the top edge of the frame, 100% against the bottom.' },
+
+      { t: 'section', label: 'Frame' },
+      { k: 'shape', t: 'select', label: 'Frame shape', value: '16/9',
+        options: [['auto', 'Follow the image']].concat(SHAPES, [['height', 'A height I set']]),
+        help: 'Follow the image leaves no space above or below it: the block is as tall as the image is. ' +
+              'Every other choice keeps the block the same size however the image is scaled.' },
+      { k: 'height', t: 'range', label: 'Frame height', min: 80, max: 900, step: 10, unit: 'px', value: 420,
+        when: { shape: ['height'] } },
+      { k: 'fit', t: 'select', label: 'Image fit', value: 'whole',
+        options: [['whole', 'Show the whole image'], ['fill', 'Fill the frame']],
+        when: [{ shape: SHAPED.concat('height') }, { phoneShape: SHAPED }],
+        help: 'Show the whole image suits logos, products and cut-outs. Fill the frame suits photographs: it crops whatever does not fit.' },
+      { k: 'panel', t: 'select', label: 'Behind the image', value: 'tint',
+        options: [['none', 'Nothing'], ['tint', 'Tinted panel'], ['surface', 'Card panel'],
+                  ['deep', 'Dark panel'], ['custom', 'A colour I pick']],
+        help: 'The tinted and card panels turn dark with a dark colour scheme. For a PNG with dark lettering, pick a light colour so it always shows.' },
+      { k: 'panelColor', t: 'color', label: 'Panel colour', value: '#ffffff', when: { panel: ['custom'] } },
+      { k: 'width', t: 'select', label: 'Frame width', value: 'wrap',
+        options: [['wrap', 'Line up with the page content'], ['full', 'Edge to edge']],
+        help: 'For a narrower frame, set Content width under Advanced.' },
+      { k: 'round', t: 'toggle', label: 'Round the corners', value: true, when: { width: ['wrap'] },
+        help: 'Uses the corner radius from Design tokens. Turn it off if a logo reaches its own corners and loses them.' },
+      { k: 'shadow', t: 'select', label: 'Shadow', value: 'none',
+        options: [['none', 'None'], ['soft', 'Soft'], ['strong', 'Strong']],
+        help: 'Follows the outline of a transparent PNG rather than the box around it.' },
+
+      { t: 'section', label: 'On phones' },
+      { k: 'phoneScale', t: 'range', label: 'Scale on phones', min: 0, max: 300, step: 1, unit: '%', value: 0, auto: 0,
+        when: [{ fit: ['whole'] }, { shape: ['auto'] }, { phoneShape: ['auto'] }],
+        help: 'Auto keeps the desktop scale. Scaling the image on the canvas in the phone view sets this one.' },
+      { k: 'phoneShape', t: 'select', label: 'Frame shape on phones', value: 'same',
+        options: [['same', 'Same as desktop'], ['auto', 'Follow the image']].concat(SHAPES),
+        help: 'A wide frame gets very short on a phone. A squarer one gives the image more room.' },
+
+      { t: 'section', label: 'Text', folded: true },
+      { k: 'title', t: 'text', label: 'Section title', value: '' },
+      { k: 'sub', t: 'textarea', label: 'Intro copy', value: '' },
+      { k: 'caption', t: 'text', label: 'Caption', value: '', help: 'Sits under the image.' },
+      { k: 'align', t: 'select', label: 'Text alignment', value: 'left', options: [['left', 'Left'], ['center', 'Centred']] },
+
+      { t: 'section', label: 'Link and button', folded: true },
+      { k: 'linkUrl', t: 'text', label: 'Image link', value: '', ph: 'https://…',
+        help: 'Makes the whole frame a link. Leave empty for a plain image.' }
+    ].concat(CB.ctaFields({ help: 'Sits under the image. Leave empty for no button.' }), [
+
+      { t: 'section', label: 'Style' },
+      { k: 'bgMode', t: 'select', label: 'Background', value: 'page', options: CB.BG_MODES,
+        help: 'The band behind the whole block. The panel behind the image is under Frame.' },
+      { k: 'bg', t: 'color', label: 'Background colour', value: '#ffffff', when: { bgMode: ['custom'] } },
+      { k: 'pad', t: 'range', label: 'Vertical padding', min: 0, max: 140, step: 8, unit: 'px', value: 80 }
+    ]),
+
+    render: function (p, c) {
+      var s = c.s;
+      var d = imFrame(p, false), m = imFrame(p, true);
+      var full = p.width === 'full';
+      var mid = p.align === 'center';
+      var round = p.round && !full;
+      var bare = p.panel === 'none';
+      var src = String(p.image || '').trim();
+      var link = String(p.linkUrl || '').trim();
+
+      /* A linked image is named by its alt text. With none, the caption or the
+         title names it, so the link is never announced as a bare address. */
+      var name = link && !String(p.alt || '').trim() ? CB.plainMarks(p.caption || p.title) : '';
+
+      var html = c.dedent(`
+        <section class="${c.cls} cb-im">
+          ${(p.title || p.sub) ? `<div class="cb-wrap">
+            <header class="cb-im__head">
+              ${p.title ? '<h2 class="cb-im__title">' + c.rich(p.title) + '</h2>' : ''}
+              ${p.sub ? '<p class="cb-im__sub">' + c.rich(p.sub) + '</p>' : ''}
+            </header>
+          </div>` : ''}
+          <figure class="${full ? '' : 'cb-wrap '}cb-im__fig">
+            <${link ? 'a href="' + c.url(link) + '"' + (name ? ' aria-label="' + c.attr(name) + '"' : '') : 'div'} class="cb-im__frame">
+              ${src ? `<img class="cb-im__img" src="${c.url(src)}" alt="${c.attr(p.alt)}" loading="lazy" decoding="async">` : ''}
+            </${link ? 'a' : 'div'}>
+            ${p.caption ? `<figcaption class="cb-im__cap${full ? ' cb-wrap' : ''}">${c.rich(p.caption)}</figcaption>` : ''}
+          </figure>
+          ${p.btnText ? `<div class="cb-wrap">${c.actions([{ text: p.btnText, url: p.btnUrl }], { align: mid ? 'center' : '' })}</div>` : ''}
+        </section>`);
+
+      /* Scaling happens on the image's own box, sized as a share of the frame
+         and moved by what is left over. At 0% across, the left edges meet; at
+         100%, the right ones do, whether the image is smaller than the frame or
+         larger. No transform, so nothing is promoted to a layer of its own.
+
+         Width and height are defended because they are the whole block: plenty
+         of themes ship img { max-width: 100% !important; height: auto
+         !important }, which would undo the scale and leave no sign of why. */
+      function frameShape(f) {
+        return f.auto ? 'aspect-ratio: auto; height: auto;'
+          : f.shape === 'height' ? 'aspect-ratio: auto; height: ' + c.clamp(c.num(p.height, 420), 80, 900) + 'px;'
+          : 'aspect-ratio: ' + f.shape + '; height: auto;';
+      }
+      function imageBox(f, phoneOnly) {
+        return f.auto
+          ? 'position: relative; top: 0; height: auto !important;' + (round ? ' border-radius: var(--cb-radius);' : '')
+          : 'position: absolute; top: calc((1 - var(--cb-im-s)) * var(--cb-im-y) * 100%);' +
+            ' height: calc(var(--cb-im-s) * 100%) !important; object-fit: ' + (f.fill ? 'cover' : 'contain') + ';' +
+            (phoneOnly && d.auto && round ? ' border-radius: 0;' : '');
+      }
+      var phone = [
+        (m.s !== d.s ? '--cb-im-s: ' + m.s + '; ' : '') + (m.shape !== d.shape ? frameShape(m) : ''),
+        m.shape !== d.shape ? imageBox(m, true) : ''
+      ].map(function (v) { return v.trim(); });
+
+      /* With nothing behind the image the shadow belongs to the frame, so it
+         falls outside the crop. With a panel it belongs to the image, and falls
+         on the panel. */
+      var fall = { soft: 'drop-shadow(0 10px 20px rgba(20,18,16,.22))', strong: 'drop-shadow(0 18px 30px rgba(20,18,16,.42))' }[p.shadow];
+      var frameLook = [round && 'border-radius: var(--cb-radius);', fall && bare && 'filter: ' + fall + ';']
+        .filter(Boolean).join(' ');
+
+      var css = `
+        ${s}.cb-im { background: ${c.bg(p)}; padding-block: ${c.num(p.pad, 80)}px; }
+        ${s} .cb-im__head { margin-bottom: 28px; max-width: 620px;${mid ? ' margin-inline: auto; text-align: center;' : ''} }
+        ${s} .cb-im__title { font-size: calc(var(--cb-t-title, clamp(26px, 3.6vw, 38px)) * var(--cb-h-scale, 1)); font-weight: var(--cb-w-title, 800); line-height: calc(1.15 + var(--cb-h-leading, 0)); letter-spacing: calc(-.02em + var(--cb-h-track, 0em)); }
+        ${s} .cb-im__sub { color: var(--cb-muted); margin-top: 10px; }
+        ${s} .cb-im__frame {
+          --cb-im-s: ${d.s}; --cb-im-x: ${d.x}; --cb-im-y: ${d.y};
+          position: relative; display: block; width: 100%; overflow: hidden;
+          ${frameShape(d)}
+          background: ${{ none: 'none', surface: 'var(--cb-surface)', deep: 'var(--cb-deep, #141210)',
+                          custom: p.panelColor || '#ffffff' }[p.panel] || 'var(--cb-subtle)'};
+          ${frameLook}
+        }
+        ${full && link ? `${s} .cb-im__frame:focus-visible { outline-offset: -6px; }` : ''}
+        ${s} .cb-im__img {
+          margin: 0; max-width: none !important; width: calc(var(--cb-im-s) * 100%) !important;
+          left: calc((1 - var(--cb-im-s)) * var(--cb-im-x) * 100%);
+          object-position: calc(var(--cb-im-x) * 100%) calc(var(--cb-im-y) * 100%);
+          ${imageBox(d)}${fall && !bare ? ' filter: ' + fall + ';' : ''}
+        }
+        ${p.caption ? `${s} .cb-im__cap { margin-top: 12px; color: var(--cb-muted); font-size: var(--cb-t-small, .85em);${mid ? ' text-align: center;' : ''} }` : ''}
+        ${phone[0] || phone[1] ? `@media (max-width: 640px) {
+          ${phone[0] ? `${s} .cb-im__frame { ${phone[0]} }` : ''}
+          ${phone[1] ? `${s} .cb-im__img { ${phone[1]} }` : ''}
+        }` : ''}`;
+
+      return { html: html, css: css, js: '' };
+    }
+  });
 
   /* --------------------------------------------------------------------- */
   /* Before / After Slider                                                  */

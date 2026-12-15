@@ -360,7 +360,7 @@
 
   /* ---------------------------------------------------------- library */
 
-  /* Starting from an empty canvas means knowing which of 45 blocks go together
+  /* Starting from an empty canvas means knowing which of 46 blocks go together
      before you have seen any of them. These are the arrangements people
      actually build, dropped in ready to edit — the fastest way to a real page
      is to start from one and delete what you don't want. */
@@ -594,6 +594,7 @@
     inspView = CB.Inspector.render(host, { props: CB.fields(def) }, inst.props, function () {
       dirty = true;
       pushHistoryDebounced();
+      showPlace(inst, def);
       refreshPreview();
       renderLayersLabelsOnly();
     }, { panel: 'props', fold: 'settings' });
@@ -778,13 +779,16 @@
 
   var previewTimer;
   var canvasMode = 'light';
+  var previewDue = false;
 
   function refreshPreview() {
     clearTimeout(previewTimer);
+    previewDue = true;
     previewTimer = setTimeout(buildPreview, 180);
   }
 
   function buildPreview() {
+    previewDue = false;
     var frame = $('#preview');
     frame.srcdoc = CB.Export.previewDoc(state.instances, state.tokens, {
       canvas: canvasMode,
@@ -807,6 +811,42 @@
   function scrollPreviewTo(uid) {
     var frame = $('#preview');
     if (frame.contentWindow) frame.contentWindow.postMessage({ cbScrollTo: uid }, '*');
+  }
+
+  /* An image being moved or scaled by hand on the canvas. The block's own
+     `place` turns the drop into settings, so the canvas needs no idea which
+     slider it was; the answer goes back as where those settings put it. */
+  function placeByHand(v) {
+    var inst = selected();
+    var def = inst && CB.get(inst.type);
+    if (!def || !def.place || inst.uid !== v.uid) return;
+    /* An edit still waiting to be recorded is recorded now, as it was. Left to
+       its timer it would be caught halfway through the drag, and undo would
+       stop at a place nobody put the image. */
+    if (v.first) {
+      clearTimeout(historyTimer);
+      pushHistory();
+    }
+    def.place.set(inst.props, v);
+    dirty = true;
+    showPlace(inst, def);
+    if (inspView) inspView.repaint();
+    /* A rebuild landing mid-drag would take the image out of the hand. The
+       canvas is already showing the result, so nothing is owed unless some
+       other edit was waiting. */
+    if (previewDue) {
+      clearTimeout(previewTimer);
+      if (v.done) refreshPreview();
+    }
+    /* Letting go is the end of the edit, so undo can take it back at once. */
+    if (v.done) pushHistory();
+  }
+
+  function showPlace(inst, def) {
+    var frame = $('#preview');
+    if (def.place && frame.contentWindow) {
+      frame.contentWindow.postMessage({ cbPlaceAt: { uid: inst.uid, at: def.place.at(inst.props) } }, '*');
+    }
   }
 
   /* Motion you can actually look at.
@@ -851,6 +891,7 @@
         switchRail('layers');
       }
     }
+    if (d.cbPlace && e.source === $('#preview').contentWindow) placeByHand(d.cbPlace);
     if (typeof d.cbScroll === 'number') previewScroll = d.cbScroll;
   });
 
