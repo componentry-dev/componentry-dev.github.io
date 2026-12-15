@@ -55,7 +55,7 @@ so the deploy that introduces it is the last one that can go stale.
 
 ---
 
-## The 45 components
+## The 46 components
 
 | Category | Component | Notes |
 |---|---|---|
@@ -88,7 +88,8 @@ so the deploy that introduces it is the last one that can go stale.
 | | Video Library | One player and a list of videos beside it. Every video is a real link to its watch page, so it still works with scripts stripped, and nothing loads from YouTube or Vimeo until someone presses play |
 | | Voltage Drop Calculator | Copper or aluminum, single- or three-phase, 14 AWG to 750 kcmil, from NEC Chapter 9, Table 8 circular mils. The starting result is written into the markup, so it reads correctly before any script runs. Voltage drop only, with the formula and its limits printed under it — it never suggests a conductor size, and preflight asks for an engineering check before it ships |
 | | Territory Map | Tap a region of the US to see its rep — name, role, `mailto:` and `tel:` links, as on People — and the distributors who stock you there, as on Where to Buy. Territories are lists of states, typed as codes or names, and pasted from a spreadsheet. Each region is a real radio button, so arrow keys move between them, and a panel shows through `:has()` with no script at all. Where `:has()` is missing, every territory is listed. The state outlines come from the US Census boundaries in [us-atlas](https://github.com/topojson/us-atlas), simplified by `tools/us-map/build.js` to about 7,600 characters, and preflight names any state the map does not know or that two territories both claim. Zero JS |
-| **Media & Utility** | Before / After Slider | Built on a real `<input type="range">` |
+| **Media & Utility** | Image | One picture, logo or transparent PNG in a frame, scaled and moved inside it with the sliders or by hand on the canvas. The frame can be a fixed shape, a height you set, or as tall as the image; the image shows whole or fills it; and what sits behind it is nothing, a panel or a colour. Past 100% the image is cropped by the frame and never widens the page. Phones can have their own scale and their own frame shape. The shadow follows the outline of a cut-out rather than the box around it. Optional heading, caption, link and button. The scale is defended against themes that set `img { max-width: 100% !important }`. Zero JS |
+| | Before / After Slider | Built on a real `<input type="range">` |
 | | Gallery + Lightbox | Masonry or uniform; lightbox is a native `<dialog>` |
 | | Logo Marquee | Seamless loop, duplicate track hidden from screen readers. Can also sit still as a wrapping row, for a page where motion is not wanted |
 | | Countdown Timer | Announces once a minute, not once a second |
@@ -242,7 +243,7 @@ the wrong link colour, add one rule to your theme:
 
 Every component is exported, pushed through a **real editor engine**, read back, re-mounted
 and functionally probed. Run `test/wysiwyg.html` to reproduce this — 8 insertion paths ×
-45 components, 360 round-trips, 246 assertions.
+46 components, 368 round-trips, 252 assertions.
 
 Run it in a **desktop-width window**. Several blocks deliberately drop a behaviour below a
 breakpoint — sticky pinning, multi-column spans — and the probes assert whichever branch
@@ -252,14 +253,14 @@ are measured at 1280px.
 
 | Insertion path | Fully working | Keeps CSS | Keeps JS |
 |---|---|---|---|
-| **Code / embed block** (verbatim) | **45/45** | yes | yes |
-| **TinyMCE**, permissive config | **45/45** | yes | yes |
-| **DOMPurify**, style+script allowed | **45/45** | yes | yes |
-| DOMPurify, defaults | 32/45 | yes | no |
-| GrapesJS (page builder) | 29/45 | yes | no |
-| `wp_kses_post` (approximated) | 12/45 | no | no |
-| TinyMCE, stock config | 12/45 | no | no |
-| Quill | 0/45 | no | no |
+| **Code / embed block** (verbatim) | **46/46** | yes | yes |
+| **TinyMCE**, permissive config | **46/46** | yes | yes |
+| **DOMPurify**, style+script allowed | **46/46** | yes | yes |
+| DOMPurify, defaults | 33/46 | yes | no |
+| GrapesJS (page builder) | 30/46 | yes | no |
+| `wp_kses_post` (approximated) | 12/46 | no | no |
+| TinyMCE, stock config | 12/46 | no | no |
+| Quill | 0/46 | no | no |
 
 The pattern is consistent and worth internalising:
 
@@ -345,7 +346,7 @@ pages the library actually ships, rather than on an abstract five:
 | Product page | 5 | 78.2 kB CSS | **34.1 kB** | −56% |
 | Capability page | 5 | 79.0 kB CSS | **35.7 kB** | −55% |
 | Landing page | 6 | 86.7 kB CSS | **32.6 kB** | −62% |
-| All 45 | 45 | 670.6 kB CSS | **200.3 kB** | −70% |
+| All 46 | 46 | 681.9 kB CSS | **201.4 kB** | −70% |
 
 Both columns count the same thing: every byte of CSS the page needs. The shared column
 includes the one copy of the reset, which an earlier version of this table left out — the
@@ -680,7 +681,7 @@ with `Shift` by ten; a number outside the range is pulled back into it when you 
 
 ### Advanced controls (every component)
 
-Applied centrally, so they behave identically on all 45 blocks:
+Applied centrally, so they behave identically on all 46 blocks:
 
 | Control | Why it's there |
 |---|---|
@@ -703,7 +704,7 @@ The type controls only appear where they can do something. Logo Marquee,
 Announcement Bar and Jump Links have no heading, and Table has none until it is
 given cells, so none of them is offered heading size, letter spacing or weight;
 every other block is. A control that cannot change anything is just noise, and
-Advanced repeats on all 45 blocks.
+Advanced repeats on all 46 blocks.
 
 
 ### Typography (Design tokens → Fonts, Heading styles, Text styles)
@@ -724,7 +725,7 @@ weight, in one table:
 | **Card heading** | Cards, questions | 17.9 | 17.9 | Bold | 17 |
 | **Large numbers** | Stats, prices | 46 | 30 | Extrabold | 7 |
 | **Introduction** | Under a headline | 19 | 16 | Regular | 8 |
-| **Body text** | Articles, lists | 16 | 16 | Regular | 45 |
+| **Body text** | Articles, lists | 16 | 16 | Regular | 46 |
 | **Card text** | Descriptions | 14.7 | 14.7 | as body | 19 |
 | **Small print** | Dates, captions | 13.6 | 13.6 | as body | 19 |
 | **Quotes** | Testimonials, pull quotes | 28 | 20 | Medium | 2 |
@@ -768,15 +769,16 @@ blocks that change when the style does. The sliders are counted the same way:
 
 | Control group | Reaches |
 |---|---|
-| Body size · letter spacing · line height | **45 of 45** |
-| Heading scale · letter spacing · line height | **41 of 45** |
-| Eyebrow size · letter spacing · weight | **31 of 45** |
+| Body size · letter spacing · line height | **46 of 46** |
+| Heading scale · letter spacing · line height | **41 of 46** |
+| Eyebrow size · letter spacing · weight | **31 of 46** |
 
-All four heading misses are correct rather than gaps. Logo Marquee, Announcement
+All five heading misses are correct rather than gaps. Logo Marquee, Announcement
 Bar and Jump Links have no heading — which is why they are not offered the
 control at all. Table ships empty, so at
 default content it renders a placeholder line and no heading; give it cells and
-its title and eyebrow follow the tokens like everything else. The eyebrow figure
+its title and eyebrow follow the tokens like everything else. Image ships without a
+title, and follows them once it has one. The eyebrow figure
 is simply how many blocks have an eyebrow.
 
 Heading size, letter spacing and weight, and body size, can be overridden for a single
@@ -1243,7 +1245,7 @@ thing anyone did was delete somebody else's page.
 
 Four starters sit above the component list instead, each dropping a ready arrangement you
 can edit down: **Landing page**, **Product page**, **Capability page**, **Support page**.
-Search finds them by name too. Quicker than deciding which of 45 blocks belong together
+Search finds them by name too. Quicker than deciding which of 46 blocks belong together
 before you've seen any of them.
 
 ### Contrast, while you choose
@@ -1252,6 +1254,26 @@ The Design tokens panel shows a live ratio and WCAG grade for the pairs the pale
 actually puts together — body text on surface, muted text, button labels on the brand
 fill. A colour picker will happily hand you an unreadable combination and say nothing;
 twice that shipped here as a bug before this existed.
+
+### Placing an image by hand
+
+Select an **Image** block and its picture gets a handle on each corner. Drag the
+picture to move it inside its frame; pull a corner to scale it. The sliders in the panel
+follow as you go, and the canvas follows the sliders. It settles on the middle and on
+exactly 100% when you get close, and one drag is one undo.
+
+In the **Mobile** view a corner sets *Scale on phones* and leaves the desktop scale alone.
+Position is shared by both.
+
+- **Scale is a share of the frame.** 100% is the largest the whole image can be inside it.
+  Past that it is cropped. With *Image fit* on **Fill the frame**, 100% just covers the
+  frame and the scale only goes up from there.
+- **Position is edge to edge.** 0% puts the image's left edge on the frame's left edge and
+  100% its right edge on the right, whether the image is smaller than the frame or larger.
+- **Follow the image** makes the frame as tall as the image, so there is no blank space
+  above or below and no up and down to set.
+
+None of the handles are in the export. The scale and position are three numbers in the CSS.
 
 ### Storage budget
 
@@ -1339,7 +1361,7 @@ js/components/
                         data-bars, people
   interactive.js        accordion, tabs, carousel, testimonials, jump-links,
                         video-library, calculator
-  media.js              before-after, gallery, logo-marquee, countdown, video-embed,
+  media.js              image, before-after, gallery, logo-marquee, countdown, video-embed,
                         events
   modern.js             bento-grid, sticky-stack, mosaic-grid, split-reveal (all zero-JS)
   product.js            finish-switcher, pinned-product, spec-strip, resource-library,
@@ -1347,7 +1369,7 @@ js/components/
   diagram.js            hotspot-diagram
   territory.js          territory-map, with the state outlines tools/us-map writes into it
 test/
-  gallery.html          Renders all 45 through the real export path; reports failures,
+  gallery.html          Renders all 46 through the real export path; reports failures,
                         and fails if any laid-out image reserves no space for
                         itself — the omission half of Cumulative Layout Shift —
                         or if any block, laid out alone in a 390px frame, is
@@ -1370,12 +1392,12 @@ test/
                         Parallax Banner turning bold, and the Hero Slider held to the same rules once it carries the same effect;
                         plays the slider's background video against a real clip,
                         and runs its timing on a clock the test moves on exactly;
-                        255 assertions
+                        256 assertions
   wysiwyg.html          Drives TinyMCE, GrapesJS, Quill and DOMPurify for real;
-                        360 round-trips, then functionally probes what survives.
+                        368 round-trips, then functionally probes what survives.
                         Structured data (JSON-LD) is left in the markup rather
                         than run as script, so a stripped editor that keeps it
-                        is credited for it; 246 assertions
+                        is credited for it; 252 assertions
   degrade.html          Removes one CSS capability at a time (background-clip,
                         gradients, clip-path, backdrop-filter, images, scroll
                         timelines) and reports text that becomes unreadable.
@@ -1459,7 +1481,17 @@ test/
                         named by formatted text are named by their words, not
                         their marks. The text-style table shows the sizes a
                         block ships with, ignores half a number, puts an emptied
-                        box back, and lists only weights the font has; 59
+                        box back, and lists only weights the font has. A value
+                        changed from outside the panel moves its slider, but
+                        never a number being typed; 62 assertions
+  place.html            Drives the real canvas with a pointer and scales and
+                        moves an image by hand: the picture ends up under the
+                        pointer, each drag lands on the setting it should, it
+                        stops at the frame's edges and settles on the middle
+                        and on 100%, and a corner pulled in the phone view
+                        changes the phone alone. Then reads the exported
+                        stylesheet at both widths with no canvas to help it,
+                        and checks none of the handles reach an export; 33
                         assertions
   gate.html             Asserts the password check opens for the right password
                         and nothing else: one letter short, a capital, a
@@ -1571,8 +1603,8 @@ copy it fetched ten minutes ago — which is how one intermittent carousel failu
 survived two rounds of "fixes" that were never actually running.
 ```
 
-**Sixteen harnesses, 1,125 assertions**, plus two that report coverage rather than a count:
-`gallery.html` builds all 45 through the real export path, and `degrade.html` judges all 45
+**Seventeen harnesses, 1,168 assertions**, plus two that report coverage rather than a count:
+`gallery.html` builds all 46 through the real export path, and `degrade.html` judges all 46
 under six separate CSS failures. Every one is green at the build in `version.txt`.
 
 Open the files in `test/` in a browser — each prints a pass/fail banner at the top.
@@ -1639,6 +1671,11 @@ image); add `folded: true` to one that only holds optional dressing, like a
 background graphic, so it starts folded with the settings.
 A `list` takes `max: 5` to cap its entries, and `itemName: 'Column'` to name each
 entry by its place ("Column 2: Pull it") when the order is the layout.
+
+A block whose image can be moved by hand adds `place`: the selectors for its frame and
+image, the custom properties holding scale and position, `at(props)` for where the settings
+put it at each width, and `set(props, drop)` to turn a drop into settings. The canvas does
+the rest. The Image block in `js/components/media.js` is the one to copy.
 
 **Rules for `render`:**
 

@@ -255,7 +255,11 @@ CB.Export = (function () {
       var out = CB.build(inst, tokens, { omitBase: shared });
       // A plain block wrapper: layout-neutral, but gives the preview something
       // to hit-test against so clicking a block selects it in the editor.
+      var place = opts.outline && (CB.get(inst.type) || {}).place;
       html.push('<div class="cb-pv" data-uid="' + CB.attr(inst.uid) + '"' +
+        (place ? ' data-place="' + CB.attr(JSON.stringify({
+          frame: place.frame, image: place.image, vars: place.vars, at: place.at(Object.assign(CB.defaults(CB.get(inst.type)), inst.props))
+        })) + '"' : '') +
         ' data-name="' + CB.attr(names[inst.uid] || '') + '"' +
         (inst.uid === opts.selected ? ' data-selected' : '') + '>' + out.html + '</div>');
       if (out.css) css.push(out.css);
@@ -293,6 +297,20 @@ CB.Export = (function () {
         font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .04em;
         padding: 5px 8px; border-radius: 0 0 6px 0; pointer-events: none;
       }` : ''}
+      /* The frame and corners for moving an image by hand. */
+      .cb-hand {
+        position: absolute; z-index: 99997; display: none; overflow: hidden;
+        cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+      }
+      .cb-pv[data-selected] .cb-hand { display: block; }
+      .cb-hand.is-moving { cursor: grabbing; }
+      .cb-hand i { position: absolute; box-sizing: border-box; }
+      .cb-hand .cb-hand__edge { border: 1px solid #fff; outline: 1px solid #96694c; outline-offset: -2px; pointer-events: none; }
+      .cb-hand .cb-hand__grip {
+        width: 16px; height: 16px; border-radius: 4px;
+        background: #fff; border: 2px solid #96694c; box-shadow: 0 1px 4px rgba(0,0,0,.35);
+      }
+      .cb-hand .cb-hand__grip::before { content: ""; position: absolute; inset: -8px; }
       .cb-empty {
         display: grid; place-items: center; min-height: 92vh; padding: 40px; text-align: center;
         font: 15px/1.7 ui-sans-serif, system-ui, sans-serif; color: #8b8078;
@@ -330,6 +348,142 @@ CB.Export = (function () {
         lastY = y;
         parent.postMessage({ cbScroll: y }, "*");
       }, { passive: true });
+
+      /* ---- placing an image by hand -------------------------------------
+         A block that says where its image sits (place, in its definition) can
+         have it dragged and scaled here once it is selected. The pointer only
+         proposes: each move goes to the editor, which writes the setting and
+         sends back where that puts the image, so the panel, the canvas and the
+         export are never three opinions. Sliders arrive the same way, which is
+         why the image follows one while it is still being dragged. */
+      Array.prototype.forEach.call(document.querySelectorAll(".cb-pv[data-place]"), function (pv) {
+        var plan = JSON.parse(pv.getAttribute("data-place"));
+        var frame = pv.querySelector(plan.frame), img = pv.querySelector(plan.image);
+        if (!frame || !img) return;
+        var small = window.matchMedia("(max-width: 640px)");
+        function now() { return small.matches ? plan.at.phone : plan.at.desktop; }
+
+        var ui = document.createElement("div");
+        ui.className = "cb-hand";
+        ui.setAttribute("aria-hidden", "true");
+        ui.title = "Drag to move. Pull a corner to scale.";
+        var edge = ui.appendChild(document.createElement("i"));
+        edge.className = "cb-hand__edge";
+        var grips = [[0, 0], [1, 0], [0, 1], [1, 1]].map(function (c) {
+          var g = ui.appendChild(document.createElement("i"));
+          g.className = "cb-hand__grip";
+          g.style.cursor = c[0] === c[1] ? "nwse-resize" : "nesw-resize";
+          return { el: g, x: c[0], y: c[1] };
+        });
+        pv.appendChild(ui);
+
+        /* Where the picture itself is drawn, in frame pixels. With the whole
+           image shown its box is usually wider or taller than what is drawn in
+           it, so the size comes from the image's own proportions. */
+        function drawn() {
+          var at = now(), F = frame.getBoundingClientRect();
+          var ar = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1;
+          var bw = F.width * at.s, bh = F.height * at.s;
+          var w = at.auto ? bw : at.fill ? Math.max(bw, bh * ar) : Math.min(bw, bh * ar);
+          var h = at.auto ? img.getBoundingClientRect().height : w / ar;
+          return { F: F, w: w, h: h, left: (F.width - w) * at.x, top: at.auto ? 0 : (F.height - h) * at.y };
+        }
+        /* The one point scaling leaves where it is. */
+        function pin(d) { return { x: now().x * d.F.width, y: now().auto ? 0 : now().y * d.F.height }; }
+
+        function layout() {
+          var at = now(), P = pv.getBoundingClientRect();
+          Object.keys(plan.vars).forEach(function (k) { frame.style.setProperty(plan.vars[k], at[k]); });
+          var d = drawn(), a = pin(d);
+          ui.style.left = d.F.left - P.left + "px";
+          ui.style.top = d.F.top - P.top + "px";
+          ui.style.width = d.F.width + "px";
+          ui.style.height = d.F.height + "px";
+          /* Where the image runs past the frame, the corners wait at its edge. */
+          var l = Math.max(0, d.left), t = Math.max(0, d.top);
+          var r = Math.min(d.F.width, d.left + d.w), b = Math.min(d.F.height, d.top + d.h);
+          edge.style.left = l + "px"; edge.style.top = t + "px";
+          edge.style.width = Math.max(0, r - l) + "px"; edge.style.height = Math.max(0, b - t) + "px";
+          grips.forEach(function (g) {
+            var x = g.x ? r : l, y = g.y ? b : t;
+            g.el.style.left = (g.x ? x - 16 : x) + "px";
+            g.el.style.top = (g.y ? y - 16 : y) + "px";
+            /* A corner sitting on the fixed point has nothing to pull against. */
+            g.el.style.display = Math.hypot(x - a.x, y - a.y) < 24 ? "none" : "";
+          });
+        }
+
+        var drag = null;
+        ui.addEventListener("pointerdown", function (e) {
+          if (e.button) return;
+          e.preventDefault();
+          var d = drawn(), a = pin(d), at = now();
+          var grip = grips.filter(function (g) { return g.el === e.target; })[0];
+          drag = { grip: !!grip, px: e.clientX, py: e.clientY, d: d, s: at.s, x: at.x, y: at.y };
+          if (grip) {
+            /* Measured from the corner itself rather than from wherever on the
+               handle it was caught, so the corner stays under the pointer. */
+            var E = edge.getBoundingClientRect();
+            drag.ax = d.F.left + a.x;
+            drag.ay = d.F.top + a.y;
+            drag.cx = (grip.x ? E.right : E.left) - drag.ax;
+            drag.cy = (grip.y ? E.bottom : E.top) - drag.ay;
+          }
+          /* So a drag carries on outside the canvas. A pointer made by a test
+             cannot be captured, and losing that is no reason to lose the drag. */
+          try { ui.setPointerCapture(e.pointerId); } catch (err) {}
+          ui.classList.toggle("is-moving", !grip);
+        });
+        function say(v, done) {
+          v.uid = pv.getAttribute("data-uid");
+          v.first = !drag.said;
+          drag.said = true;
+          v.phone = small.matches;
+          v.done = !!done;
+          parent.postMessage({ cbPlace: v }, "*");
+        }
+        ui.addEventListener("pointermove", function (e) {
+          if (!drag) return;
+          if (drag.grip) {
+            var s = drag.s * Math.hypot(drag.cx + e.clientX - drag.px, drag.cy + e.clientY - drag.py) /
+              (Math.hypot(drag.cx, drag.cy) || 1);
+            /* 100% is the size people are usually reaching for. */
+            if (Math.abs(s - 1) < .015) s = 1;
+            drag.last = { scaled: true, s: Math.max(.05, Math.min(3, s)) };
+          } else {
+            var roomX = drag.d.F.width - drag.d.w, roomY = drag.d.F.height - drag.d.h;
+            var slide = function (from, by, room) {
+              if (Math.abs(room) < 1) return from;
+              var to = Math.max(0, Math.min(1, from + by / room));
+              return Math.abs(to - .5) * Math.abs(room) < 6 ? .5 : to;
+            };
+            drag.last = { x: slide(drag.x, e.clientX - drag.px, roomX), y: slide(drag.y, e.clientY - drag.py, roomY) };
+          }
+          say(drag.last);
+        });
+        function drop() {
+          if (!drag) return;
+          if (drag.last) say(drag.last, true);
+          drag = null;
+          ui.classList.remove("is-moving");
+        }
+        ui.addEventListener("pointerup", drop);
+        ui.addEventListener("pointercancel", drop);
+
+        window.addEventListener("message", function (e) {
+          var d = e.data && e.data.cbPlaceAt;
+          if (!d || d.uid !== pv.getAttribute("data-uid")) return;
+          plan.at = d.at;
+          layout();
+        });
+        img.addEventListener("load", layout);
+        window.addEventListener("resize", layout);
+        /* A block that reveals itself on scroll is still moving when this first
+           runs, so it is measured again as it arrives. */
+        window.addEventListener("scroll", function () { if (!drag) layout(); }, { passive: true });
+        if (window.ResizeObserver) new ResizeObserver(layout).observe(pv);
+        layout();
+      });
 
       /* ---- motion, on a clock you control -------------------------------
          A scroll-driven reveal is only ever seen in passing, and only in the

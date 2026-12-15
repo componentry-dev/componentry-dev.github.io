@@ -1,0 +1,201 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Componentry — placing an image by hand</title>
+<style>
+  body { margin: 24px; background: #fff; color: #141210; font: 14px/1.6 system-ui; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #6b625a; margin: 0 0 18px; max-width: 76ch; }
+  #out { white-space: pre-wrap; font: 12.5px/1.7 ui-monospace, Menlo, Consolas, monospace; }
+  .bar { padding: 10px 14px; border-radius: 8px; font-weight: 700; margin-bottom: 16px; }
+  .ok { background: #e8f4ea; color: #14532d; }
+  .bad { background: #fdeaea; color: #7f1d1d; }
+  iframe { border: 1px solid #ccc; height: 620px; width: 900px; display: block; margin-top: 16px; }
+</style>
+<h1>Placing an image by hand</h1>
+<p class="sub">The Image block can be scaled and moved from three places: its sliders, the
+canvas, and the phone view of the canvas. This drives the real canvas document with a
+pointer and checks each drag lands on the setting it should, that the image ends up under
+the pointer, and that none of the handles reach an export.</p>
+<div id="bar" class="bar">running…</div>
+<div id="out"></div>
+<iframe id="f" title="Canvas"></iframe>
+<script>
+  ['core.js', 'components/content.js', 'components/heroes.js', 'components/media.js', 'export.js'].forEach(function (f) {
+    document.write('<scr' + 'ipt src="../js/' + f + '?t=' + Date.now() + '"><\/scr' + 'ipt>');
+  });
+</script>
+<script>
+var log = [], pass = 0, fail = 0;
+function check(name, got, want) {
+  var ok = String(got) === String(want);
+  ok ? pass++ : fail++;
+  log.push((ok ? 'PASS  ' : 'FAIL  ') + name + '\n        got ' + got + (ok ? '' : '\n        want ' + want));
+}
+function near(a, b, t) { return Math.abs(a - b) <= (t || 1.5); }
+
+window.addEventListener('load', async function () {
+  var def = CB.get('image'), frame = document.getElementById('f');
+  var T = Object.assign({}, CB.DEFAULT_TOKENS, { font: 'system' });
+  var inst, heard;
+
+  /* The editor's half: write the setting, answer with where that puts it. */
+  window.addEventListener('message', function (e) {
+    var v = e.data && e.data.cbPlace;
+    if (!v || e.source !== frame.contentWindow) return;
+    heard.push(v);
+    def.place.set(inst.props, v);
+    frame.contentWindow.postMessage({ cbPlaceAt: { uid: inst.uid, at: def.place.at(inst.props) } }, '*');
+  });
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  async function open(props, width, opts) {
+    inst = { uid: 'one', cls: 'cb-one', type: 'image', props: CB.hydrate(def, props) };
+    heard = [];
+    frame.style.width = (width || 900) + 'px';
+    await new Promise(function (r) {
+      frame.onload = r;
+      frame.srcdoc = CB.Export.previewDoc([inst], T, opts || { outline: true, selected: 'one' });
+    });
+    await frame.contentDocument.querySelector('.cb-im__img').decode().catch(function () {});
+    await wait(60);
+  }
+  function $(s) { return frame.contentDocument.querySelector(s); }
+  function box(s) { return $(s).getBoundingClientRect(); }
+  /* The picture as drawn. The sample is 4 : 3. */
+  function pic() {
+    var F = box('.cb-im__frame'), I = box('.cb-im__img'), at = def.place.at(inst.props)[frame.clientWidth <= 640 ? 'phone' : 'desktop'];
+    var w = at.auto ? I.width : at.fill ? Math.max(I.width, I.height * 4 / 3) : Math.min(I.width, I.height * 4 / 3), h = w * 3 / 4;
+    return { F: F, w: w, h: h, x: (F.width - w) * at.x, y: at.auto ? 0 : (F.height - h) * at.y };
+  }
+  function send(type, x, y, on) {
+    var W = frame.contentWindow;
+    (on || $('.cb-hand')).dispatchEvent(new W.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: x, clientY: y }));
+  }
+  /* from: [x, y] in the canvas; by: how far to carry it. */
+  async function drag(from, by, on) {
+    send('pointerdown', from[0], from[1], on);
+    for (var i = 1; i <= 4; i++) { send('pointermove', from[0] + by[0] * i / 4, from[1] + by[1] * i / 4); await wait(12); }
+    send('pointerup', from[0] + by[0], from[1] + by[1]);
+    await wait(40);
+  }
+  function middle() { var p = pic(); return [p.F.left + p.x + p.w / 2, p.F.top + p.y + p.h / 2]; }
+  function corner(x, y) {
+    var g = [].filter.call(frame.contentDocument.querySelectorAll('.cb-hand__grip'), function (n) { return n.style.display !== 'none'; })
+      .map(function (n) { return { n: n, r: n.getBoundingClientRect() }; });
+    var e = box('.cb-hand__edge');
+    var hit = g.filter(function (k) { return near(x ? k.r.right : k.r.left, x ? e.right : e.left, 2) && near(y ? k.r.bottom : k.r.top, y ? e.bottom : e.top, 2); })[0];
+    return hit && { n: hit.n, at: [hit.r.left + 8, hit.r.top + 8] };
+  }
+
+  // --- the settings ---------------------------------------------------------
+  function at(p, phone) { var f = def.place.at(CB.hydrate(def, p))[phone ? 'phone' : 'desktop']; return f.key + ' ' + f.s; }
+  check('the whole image answers to Scale', at({}), 'scale 0.7');
+  check('a filled frame answers to its own Scale, never under 100%', at({ fit: 'fill', zoom: 40 }), 'zoom 1');
+  check('a phone follows the desktop until it is given a scale', at({ scale: 60 }, true), 'phoneScale 0.6');
+  check('and then has its own', at({ scale: 60, phoneScale: 95 }, true), 'phoneScale 0.95');
+  check('a frame that follows the image cannot be filled', at({ fit: 'fill', shape: 'auto', scale: 55 }), 'scale 0.55');
+  check('filled on a desktop, following the image on a phone, starts at full width', at({ fit: 'fill', phoneShape: 'auto' }, true), 'phoneScale 1');
+
+  // --- on the canvas --------------------------------------------------------
+  await open({});
+  var h = box('.cb-hand'), p = pic(), e = box('.cb-hand__edge');
+  check('the handles lie over the frame', near(h.left, p.F.left) && near(h.width, p.F.width) && near(h.height, p.F.height), true);
+  check('and outline the picture, not the box around it', near(e.width, p.w) && near(e.height, p.h) && near(e.left, p.F.left + p.x), true);
+
+  var m = middle();
+  await drag(m, [90, -40]);
+  var q = pic();
+  check('dragging carries the picture with the pointer', near(q.x - p.x, 90, 2) && near(q.y - p.y, -40, 2), true);
+  check('and moves nothing else', [inst.props.scale, inst.props.phoneScale, inst.props.zoom].join(), '70,0,100');
+  check('the first move says so, for undo, and the last says it is done',
+        heard[0].first + ' ' + heard[1].first + ' ' + heard[heard.length - 1].done + ' ' + heard[0].done, 'true false true false');
+  await drag(middle(), [2000, 2000]);
+  check('it stops at the edge of the frame', inst.props.x + ' ' + inst.props.y, '100 100');
+
+  await open({ x: 54, y: 50 });
+  await drag(middle(), [-14, 60]);
+  check('near the middle it settles on the middle', inst.props.x, 50);
+
+  await open({ scale: 40 });
+  var c = corner(1, 1), was = box('.cb-hand__edge');
+  await drag(c.at, [80, 60], c.n);
+  e = box('.cb-hand__edge');
+  check('a corner stays under the pointer', near(e.right - was.right, 80, 2) && near(e.bottom - was.bottom, 60, 2), true);
+  check('scaling leaves the position alone', [inst.props.x, inst.props.y].join(), '50,50');
+  check('and is Scale that changed', inst.props.scale > 60 && inst.props.phoneScale === 0, true);
+  c = corner(0, 0);
+  await drag(c.at, [-20, -300], c.n);
+  check('past 100% it runs over the frame, and the corners wait at its edge',
+        inst.props.scale > 100 && near(box('.cb-hand__edge').height, pic().F.height), true);
+
+  await open({ scale: 97 });
+  c = corner(1, 1);
+  await drag(c.at, [5, 4], c.n);
+  check('close to 100% it settles on 100%', inst.props.scale, 100);
+
+  await open({ scale: 50, x: 0, y: 0 });
+  check('a corner on the fixed point has no handle', [!!corner(0, 0), !!corner(1, 1)].join(), 'false,true');
+
+  await open({ shape: 'auto', scale: 50 });
+  var tall = pic().F.height;
+  c = corner(1, 1);
+  await drag(c.at, [60, 90], c.n);
+  check('following the image, the frame grows with it', pic().F.height > tall + 50 && near(pic().F.height, box('.cb-im__img').height), true);
+  await drag(middle(), [30, 60]);
+  check('and there is no up and down to set', inst.props.y, 50);
+
+  await open({ fit: 'fill', shape: '21/9' });
+  p = pic();
+  await drag(middle(), [0, 30]);
+  check('a filled frame is dragged to choose what shows', near(pic().y - p.y, 30, 2) && inst.props.y < 50, true);
+  c = corner(0, 0);
+  await drag(c.at, [150, 60], c.n);
+  check('and cannot be scaled smaller than the frame', inst.props.zoom + ' ' + inst.props.scale, '100 70');
+
+  await open({}, 390);
+  c = corner(1, 1);
+  await drag(c.at, [-30, -22], c.n);
+  check('scaling in the phone view sets the phone scale alone', inst.props.phoneScale < 70 && inst.props.phoneScale > 5 && inst.props.scale === 70, true);
+  frame.style.width = '900px';
+  await wait(120);
+  check('and the desktop is still as it was', near(box('.cb-im__img').height / box('.cb-im__frame').height, .7, .01), true);
+
+  // --- a slider, live ---------------------------------------------------------
+  inst.props.scale = 33;
+  frame.contentWindow.postMessage({ cbPlaceAt: { uid: 'one', at: def.place.at(inst.props) } }, '*');
+  await wait(60);
+  check('a slider moves the image without a rebuild', near(box('.cb-im__img').height / box('.cb-im__frame').height, .33, .01), true);
+
+  // --- what a visitor gets: the stylesheet, with no canvas to help it ---------
+  var own = { scale: 60, phoneScale: 90, phoneShape: '1/1', shape: '21/9' };
+  function worn() {
+    var F = box('.cb-im__frame'), I = box('.cb-im__img');
+    return (F.width / F.height).toFixed(2) + ' at ' + (I.height / F.height).toFixed(2);
+  }
+  await open(own, 900, {});
+  check('exported, a desktop gets its shape and scale', worn(), '2.33 at 0.60');
+  await open(own, 390, {});
+  check('and a phone gets its own', worn(), '1.00 at 0.90');
+  await open({ shape: 'height', height: 300, phoneShape: 'auto', scale: 50 }, 390, {});
+  check('a frame can follow the image on phones only', near(box('.cb-im__frame').height, box('.cb-im__img').height) &&
+        near(box('.cb-im__img').width, box('.cb-im__frame').width / 2), true);
+  await open({ scale: 220, x: 100 }, 900, {});
+  check('an image larger than the frame never widens the page',
+        frame.contentDocument.documentElement.scrollWidth <= frame.clientWidth, true);
+
+  // --- and only here ----------------------------------------------------------
+  await open({}, 900, { outline: true, selected: null });
+  check('a block that is not selected shows no handles', getComputedStyle($('.cb-hand')).display, 'none');
+  await open({}, 900, {});
+  check('nor does a preview that is not the editor', !!$('.cb-hand'), false);
+  var out = CB.Export.embed(CB.Export.parts([inst], T), {});
+  check('none of it reaches an export', /cb-hand|data-place|cbPlace|postMessage|<script/.test(out), false);
+
+  document.getElementById('out').textContent = log.join('\n');
+  var bar = document.getElementById('bar');
+  bar.className = 'bar ' + (fail ? 'bad' : 'ok');
+  bar.textContent = fail ? (fail + ' failed, ' + pass + ' passed')
+                         : (pass + '/' + pass + ' passed — the image goes where it is put');
+  document.title = fail ? 'PLACE FAIL ' + fail : 'PLACE OK ' + pass;
+});
+</script>

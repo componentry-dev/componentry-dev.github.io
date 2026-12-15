@@ -224,6 +224,23 @@ window.addEventListener('load', function () {
   host.querySelectorAll('.ig__toggle')[1].click();
   check('and a change is measured from the defaults it is given', host.querySelectorAll('.ig__badge')[1].textContent, '1 changed');
 
+  // --- a value changed from outside the panel -------------------------------
+  var moved = CB.hydrate(CB.get('image'), {});
+  r = draw('image', moved);
+  var slider = function (label) {
+    return [].filter.call(host.querySelectorAll('.fld'), function (f) {
+      return !f.classList.contains('is-hidden') && (f.querySelector('.fld__label') || {}).textContent === label;
+    })[0];
+  };
+  var reads = function (label) { return slider(label).querySelector('.ctl-slider').value + '/' + slider(label).querySelector('.ctl-num__in').value; };
+  moved.scale = 42.5; moved.x = 10;
+  r.view.repaint();
+  check('an image scaled on the canvas moves its own slider', reads('Scale'), '43/42.5');
+  check('and one dragged moves its position', reads('Position across'), '10/10');
+  var box = slider('Scale').querySelector('.ctl-num__in');
+  box.value = '3'; box.dispatchEvent(new Event('input', { bubbles: true })); r.view.repaint();
+  check('but a number being typed is left alone', box.value + ' ' + moved.scale, '3 42.5');
+
   // --- the text-style table -------------------------------------------------
   var T = Object.assign({}, CB.DEFAULT_TOKENS), told = 0;
   var tv = I.render(host, { props: [
