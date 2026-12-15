@@ -67,12 +67,16 @@ window.addEventListener('load', function () {
       .filter(function (f) { return f.title === 'The webfont is not contained'; });
   };
   var lora = 'https://fonts.googleapis.com/css2?family=Lora:wght@400..700&display=swap';
-  check('Inter, which ships with the builder, is contained', fontFindings({}).length, 0);
+  check('Open Sans, which ships with the builder, is contained', fontFindings({}).length, 0);
+  check('and so is Inter', fontFindings({ font: 'inter' }).length, 0);
   var loose = fontFindings({ font: 'import', fontImport: lora });
   check('an import whose fonts were never read is flagged', loose.length + ' ' + (loose[0] || {}).level, '1 warn');
   check('and names the family the host would gain', loose.length ? /gives Lora to the whole page/.test(loose[0].detail) : false, true);
   check('once its faces are read it is quiet', fontFindings({ font: 'import', fontImport: lora, fontFaces: { url: lora,
     faces: [{ family: 'Lora', src: 'url(https://fonts.gstatic.com/s/lora/v1/x.woff2) format("woff2")' }] } }).length, 0);
+  var absent = (CB.Preflight.run([inst('card-grid')], Object.assign({}, CB.DEFAULT_TOKENS, { hFont: 'google', hFontName: 'Archvo' }), {}) || [])
+    .filter(function (f) { return f.title === 'A font did not load'; });
+  check('a Google font that never loaded is reported by name', absent.length + ' ' + /“Archvo”/.test((absent[0] || {}).detail), '1 true');
 
   // --- but it still catches a real image with no description --------------
   var real = altFindings([inst('split-hero', { image: 'https://example.com/team.jpg', alt: '' })]);

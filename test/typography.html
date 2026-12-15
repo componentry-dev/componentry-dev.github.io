@@ -166,9 +166,67 @@ window.addEventListener('load', function () {
   check('filtering never drops a non-typography control',
         CB.fields(CB.get('logo-marquee')).filter(function (f) { return f.k && f.k.charAt(0) === '_'; })
           .map(function (f) { return f.k; }).join(',') ===
-        CB.get('logo-marquee').props.filter(function (f) { return f.k && f.k.charAt(0) === '_' && f.k !== '_hScale' && f.k !== '_hTrack'; })
+        CB.get('logo-marquee').props.filter(function (f) { return f.k && f.k.charAt(0) === '_' && ['_hScale', '_hTrack', '_hWeight'].indexOf(f.k) < 0; })
           .map(function (f) { return f.k; }).join(','), true);
 
+  // --- text styles ---------------------------------------------------------
+  function styled(sets, extra) {
+    var t = Object.assign({}, CB.DEFAULT_TOKENS, extra || {});
+    sets.forEach(function (x) { CB.setType(t, x[0], x[1], x[2]); });
+    return t;
+  }
+  db = render(B, 'card-grid', styled([['title', 'd', 47], ['title', 'w', 300]]));
+  check('a section heading set to 47 is 47px', px(db, wb, '.cb-cg__title', 'fontSize'), '47px');
+  check('and set to Light is light', px(db, wb, '.cb-cg__title', 'fontWeight'), '300');
+  check('card headings do not move with it',
+        px(db, wb, '.cb-cg__t', 'fontSize') + ' ' + px(db, wb, '.cb-cg__t', 'fontWeight'), '17.92px 700');
+  db = render(B, 'card-grid', styled([['card', 'd', 21]], { scale: 110 }));
+  check('a size typed is the size shown, whatever the body size', px(db, wb, '.cb-cg__t', 'fontSize'), '21px');
+  db = render(B, 'card-grid', styled([['title', 'd', 47]], { hScale: 1.2 }));
+  check('and whatever the headings are scaled by', px(db, wb, '.cb-cg__title', 'fontSize'), '47px');
+  db = render(B, 'card-grid', styled([['title', 'w', 300]]), { _hWeight: '600' });
+  check('a block can set its own heading weight', px(db, wb, '.cb-cg__title', 'fontWeight') + ' ' + px(db, wb, '.cb-cg__t', 'fontWeight'), '600 600');
+  B.style.width = '390px';
+  db = render(B, 'card-grid', styled([['title', 'd', 47], ['title', 'p', 24], ['body', 'p', 18]]));
+  check('a phone size is exact on a 390px phone', px(db, wb, '.cb-cg__title', 'fontSize'), '24px');
+  check('body text has one too, and card text follows it',
+        px(db, wb, '.cb-card-grid-t', 'fontSize') + ' ' + px(db, wb, '.cb-cg__x', 'fontSize'), '18px 16.56px');
+  db = render(B, 'card-grid', styled([['title', 'd', 30], ['title', 'p', 34]]));
+  check('it may be the larger of the two', px(db, wb, '.cb-cg__title', 'fontSize'), '34px');
+  B.style.width = '';
+  check('what the panel reads back is what was typed', (function () {
+    var t = styled([['hero', 'd', 72], ['hero', 'p', 40], ['lead', 'd', 22], ['body', 'd', 17]], { hScale: 1.15 });
+    return [CB.typeStyle(t, 'hero').d, CB.typeStyle(t, 'hero').p, CB.typeStyle(t, 'lead').d, CB.typeStyle(t, 'body').d].map(function (n) { return +n.toFixed(2); }).join();
+  })(), '72,40,22,17');
+
+  /* Every piece of text belongs to a style. Each one is given a size and a
+     weight no other has, the headings a font of their own, and every word in
+     every block is read back: text on none of them is text the table cannot
+     reach. What is left out on purpose is named: icons, and the figures and
+     tiles with a size setting of their own. */
+  var SIZES = { hero: 61, title: 41, sub: 29, card: 23, num: 47, lead: 21, body: 17, text: 15, small: 13, quote: 27, label: 11 };
+  var OWN = {
+    'cb-an__x': 1, 'cb-fg__icon': 1, 'cb-car__ctl': 1, 'cb-tm__star': 1, 'cb-gl__close': 1, 'cb-gl__nav': 1, 'cb-hs__dot': 1,
+    'cb-st__fix': 1, 'cb-pr__cur': 1, 'cb-kt__u': 1, 'cb-mo__t': 1, 'cb-mo__x': 1, 'cb-spec__value': 1, 'cb-sr': 1
+  };
+  var all = styled([], { hFont: 'serif' }), bySize = {}, astray = [], wrongFont = [], read = 0;
+  Object.keys(SIZES).forEach(function (k) { CB.setType(all, k, 'd', SIZES[k]); CB.setType(all, k, 'p', SIZES[k]); bySize[SIZES[k]] = k; });
+  CB.all().forEach(function (d) {
+    var doc = render(B, d.id, all), walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      var e = walk.currentNode.parentElement;
+      if (!walk.currentNode.nodeValue.trim() || e.closest('svg,style,script,option,noscript')) continue;
+      var cls = String(e.className).split(' ')[0], cs = wb.getComputedStyle(e);
+      if (OWN[cls] || OWN[String(e.parentElement.className).split(' ')[0]]) continue;
+      read++;
+      var role = bySize[+parseFloat(cs.fontSize).toFixed(1)], head = /^(hero|title|sub|card|num)$/.test(role);
+      if (!role) astray.push(d.id + ' .' + cls + ' ' + cs.fontSize);
+      else if (head === /Open Sans/.test(cs.fontFamily)) wrongFont.push(d.id + ' .' + cls + ' ' + role);
+    }
+  });
+  check('every block’s text was read', read > 700, true);
+  check('and all of it is on a text style', astray.join(', ') || 'none', 'none');
+  check('headings take the heading font, and nothing else does', wrongFont.join(', ') || 'none', 'none');
 
   /* --- every size in the library comes off the ramp ------------------------
 
@@ -229,7 +287,7 @@ window.addEventListener('load', function () {
      under them 700. 730 / 750 / 760 / 780 were four ways of saying "a bit less
      bold" that no two blocks agreed on. */
   var weights = [];
-  var reW = /font-weight:\s*var\(--cb-h-weight,\s*(\d+)\)/g;
+  var reW = /font-weight:\s*var\(--cb-w-(?:hero|title|sub|card|num),\s*(\d+)\)/g;
   while ((m = reW.exec(libCss))) { if (weights.indexOf(m[1]) < 0) weights.push(m[1]); }
   check('heading weight is 700 or 800 and nothing between',
         weights.sort().join(','), '700,800');

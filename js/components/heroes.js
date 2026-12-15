@@ -6,6 +6,14 @@
 
   var CAT = 'Heroes & Banners';
 
+  /* The banner headline. At its standard 60 the block has no opinion, so the
+     size comes from Hero headline in the project's text styles; any other
+     number is this block's own. */
+  function heroSize(p, c) {
+    var n = c.num(p.titleSize, 60);
+    return n === 60 ? 'var(--cb-t-hero, clamp(32px, 6vw, 60px))' : 'clamp(32px, 6vw, ' + n + 'px)';
+  }
+
   /* --------------------------------------------------------------------- */
   /* The scroll effect, shared by the Parallax Banner and the Hero Slider   */
   /* so the two cannot drift apart.                                         */
@@ -285,7 +293,8 @@
       { t: 'section', label: 'Layout' },
       { k: 'align', t: 'select', label: 'Alignment', value: 'center', options: [['left', 'Left'], ['center', 'Center'], ['right', 'Right']] },
       { k: 'textColor', t: 'color', label: 'Text colour', value: '#ffffff' },
-      { k: 'titleSize', t: 'range', label: 'Headline size', min: 28, max: 88, step: 2, unit: 'px', value: 60 },
+      { k: 'titleSize', t: 'range', label: 'Headline size', min: 28, max: 88, step: 2, unit: 'px', value: 60, auto: 60,
+        help: 'Auto follows Hero headline under Design tokens. Any other size is for this block only.' },
       { k: 'cue', t: 'toggle', label: 'Scroll cue', value: true }
     ]),
 
@@ -351,14 +360,14 @@
           margin-inline: ${p.align === 'center' ? 'auto' : p.align === 'right' ? 'auto 0' : '0 auto'};
         }
         ${s} .cb-px__eyebrow {
-          font-size: calc(.75em * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-eyebrow-weight, 700); letter-spacing: calc(.14em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase;
+          font-size: calc(var(--cb-t-label, .75em) * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-w-label, 700); letter-spacing: calc(.14em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase;
           opacity: .85; margin: 0;
         }
         ${s} .cb-px__title {
-          font-size: calc(clamp(32px, 6vw, ${c.num(p.titleSize, 60)}px) * var(--cb-h-scale, 1));
-          line-height: calc(1.08 + var(--cb-h-leading, 0)); font-weight: var(--cb-h-weight, 800); letter-spacing: calc(-.03em + var(--cb-h-track, 0em)); text-wrap: balance;
+          font-size: calc(${heroSize(p, c)} * var(--cb-h-scale, 1));
+          line-height: calc(1.08 + var(--cb-h-leading, 0)); font-weight: var(--cb-w-hero, 800); letter-spacing: calc(-.03em + var(--cb-h-track, 0em)); text-wrap: balance;
         }
-        ${s} .cb-px__sub { font-size: calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1)); opacity: .9; max-width: 56ch; }
+        ${s} .cb-px__sub { font-size: var(--cb-t-lead, calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1))); font-weight: var(--cb-w-lead, inherit); opacity: .9; max-width: 56ch; }
         ${s} .cb-px__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: ${flex}; margin-top: 8px; }
         ${c.pin([
           s + ' .cb-px__eyebrow', s + ' .cb-px__title', s + ' .cb-px__sub',
@@ -459,8 +468,8 @@
           text-align: ${p.align}; max-width: 720px;
           margin-inline: ${p.align === 'center' ? 'auto' : '0'};
         }
-        ${s} .cb-vh__title { font-size: calc(clamp(32px, 6vw, 60px) * var(--cb-h-scale, 1)); font-weight: var(--cb-h-weight, 800); line-height: calc(1.08 + var(--cb-h-leading, 0)); letter-spacing: calc(-.03em + var(--cb-h-track, 0em)); text-wrap: balance; }
-        ${s} .cb-vh__sub { font-size: calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1)); opacity: .9; max-width: 54ch; }
+        ${s} .cb-vh__title { font-size: calc(var(--cb-t-hero, clamp(32px, 6vw, 60px)) * var(--cb-h-scale, 1)); font-weight: var(--cb-w-hero, 800); line-height: calc(1.08 + var(--cb-h-leading, 0)); letter-spacing: calc(-.03em + var(--cb-h-track, 0em)); text-wrap: balance; }
+        ${s} .cb-vh__sub { font-size: var(--cb-t-lead, calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1))); font-weight: var(--cb-w-lead, inherit); opacity: .9; max-width: 54ch; }
         ${c.pin([s + ' .cb-vh__title', s + ' .cb-vh__sub'], p.textColor)}
         ${s} .cb-vh__toggle {
           position: absolute; z-index: 3; right: 20px; bottom: 20px;
@@ -594,11 +603,11 @@
           box-shadow: 0 24px 60px -28px rgba(20,18,16,.45);
         }
         ${s} .cb-sh__eyebrow {
-          font-size: calc(.75em * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-eyebrow-weight, 700); letter-spacing: calc(.14em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase;
+          font-size: calc(var(--cb-t-label, .75em) * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-w-label, 700); letter-spacing: calc(.14em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase;
           color: var(--cb-brand-ink, var(--cb-brand));
         }
-        ${s} .cb-sh__title { font-size: calc(clamp(26px, 3.6vw, 38px) * var(--cb-h-scale, 1)); font-weight: var(--cb-h-weight, 800); line-height: calc(1.15 + var(--cb-h-leading, 0)); letter-spacing: calc(-.02em + var(--cb-h-track, 0em)); text-wrap: balance; }
-        ${s} .cb-sh__sub { color: var(--cb-muted); font-size: calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1)); max-width: 52ch; }
+        ${s} .cb-sh__title { font-size: calc(var(--cb-t-title, clamp(26px, 3.6vw, 38px)) * var(--cb-h-scale, 1)); font-weight: var(--cb-w-title, 800); line-height: calc(1.15 + var(--cb-h-leading, 0)); letter-spacing: calc(-.02em + var(--cb-h-track, 0em)); text-wrap: balance; }
+        ${s} .cb-sh__sub { color: var(--cb-muted); font-size: var(--cb-t-lead, calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1))); font-weight: var(--cb-w-lead, inherit); max-width: 52ch; }
         ${s} .cb-sh__list { display: flex; flex-direction: column; gap: 12px; }
         ${s} .cb-sh__list li { display: flex; align-items: flex-start; gap: 12px; color: var(--cb-ink); }
         ${s} .cb-sh__tick {
@@ -726,7 +735,8 @@
       { t: 'section', label: 'Layout' },
       { k: 'height', t: 'range', label: 'Height', min: 320, max: 900, step: 10, unit: 'px', value: 600 },
       { k: 'align', t: 'select', label: 'Alignment', value: 'left', options: [['left', 'Left'], ['center', 'Center']] },
-      { k: 'titleSize', t: 'range', label: 'Headline size', min: 30, max: 88, step: 2, unit: 'px', value: 60 },
+      { k: 'titleSize', t: 'range', label: 'Headline size', min: 30, max: 88, step: 2, unit: 'px', value: 60, auto: 60,
+        help: 'Auto follows Hero headline under Design tokens. Any other size is for this block only.' },
       {
         k: 'titleImageWidth', t: 'range', label: 'Headline image width', min: 120, max: 900, step: 10, unit: 'px', value: 560,
         help: 'The widest a banner\'s headline image grows. It still shrinks to fit a narrow screen.'
@@ -1010,13 +1020,13 @@ ${c.indent(slides, 12)}
           ${p.align === 'center' ? 'margin-inline: auto;' : ''}
         }
         ${s} .cb-hsl__eyebrow {
-          font-size: calc(.75em * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-eyebrow-weight, 700); letter-spacing: calc(.14em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase; opacity: .88;
+          font-size: calc(var(--cb-t-label, .75em) * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-w-label, 700); letter-spacing: calc(.14em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase; opacity: .88;
         }
         ${s} .cb-hsl__title {
-          font-size: calc(clamp(32px, 6vw, ${c.num(p.titleSize, 60)}px) * var(--cb-h-scale, 1));
-          font-weight: var(--cb-h-weight, 800); line-height: calc(1.08 + var(--cb-h-leading, 0)); letter-spacing: calc(-.03em + var(--cb-h-track, 0em)); text-wrap: balance;
+          font-size: calc(${heroSize(p, c)} * var(--cb-h-scale, 1));
+          font-weight: var(--cb-w-hero, 800); line-height: calc(1.08 + var(--cb-h-leading, 0)); letter-spacing: calc(-.03em + var(--cb-h-track, 0em)); text-wrap: balance;
         }
-        ${s} .cb-hsl__sub { font-size: calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1)); opacity: .9; max-width: 54ch; }
+        ${s} .cb-hsl__sub { font-size: var(--cb-t-lead, calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1))); font-weight: var(--cb-w-lead, inherit); opacity: .9; max-width: 54ch; }
         ${s} .cb-hsl__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; justify-content: ${flex}; }${titled ? `
         /* The heading spans the column so the logo's width has something to
            be a share of; it is capped, then shrinks with the screen. */
@@ -1098,7 +1108,7 @@ ${c.indent(slides, 12)}
         ${s} .cb-hsl__radio:focus-visible ~ .cb-hsl__dotMark {
           outline: 3px solid ${cc}; outline-offset: 4px;
         }
-        ${s} .cb-hsl__counter { font-size: .85em; font-variant-numeric: tabular-nums; opacity: .75; }
+        ${s} .cb-hsl__counter { font-size: var(--cb-t-small, .85em); font-variant-numeric: tabular-nums; opacity: .75; }
 
         ${c.pin([s + ' .cb-hsl__eyebrow', s + ' .cb-hsl__title', s + ' .cb-hsl__sub',
                  s + ' .cb-btn--ghost', s + ' .cb-hsl__counter'], p.textColor)}
@@ -1471,8 +1481,8 @@ ${c.indent(slides, 12)}
             : 'flex-direction: column; align-items: center; text-align: center;'}
         }
         ${s} .cb-cta__copy { display: flex; flex-direction: column; gap: 12px; ${p.layout === 'stacked' ? 'max-width: 680px;' : ''} }
-        ${s} .cb-cta__title { font-size: calc(clamp(26px, 3.6vw, 38px) * var(--cb-h-scale, 1)); font-weight: var(--cb-h-weight, 800); line-height: calc(1.15 + var(--cb-h-leading, 0)); letter-spacing: calc(-.02em + var(--cb-h-track, 0em)); text-wrap: balance; }
-        ${s} .cb-cta__sub { opacity: ${dark ? '.88' : '1'}; ${dark ? '' : 'color: var(--cb-muted);'} font-size: calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1)); }
+        ${s} .cb-cta__title { font-size: calc(var(--cb-t-title, clamp(26px, 3.6vw, 38px)) * var(--cb-h-scale, 1)); font-weight: var(--cb-w-title, 800); line-height: calc(1.15 + var(--cb-h-leading, 0)); letter-spacing: calc(-.02em + var(--cb-h-track, 0em)); text-wrap: balance; }
+        ${s} .cb-cta__sub { opacity: ${dark ? '.88' : '1'}; ${dark ? '' : 'color: var(--cb-muted);'} font-size: var(--cb-t-lead, calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1))); font-weight: var(--cb-w-lead, inherit); }
         ${s} .cb-cta__actions { display: flex; flex-wrap: wrap; gap: 12px; flex-shrink: 0; ${p.layout === 'stacked' ? 'justify-content: center;' : ''} }
         ${dark ? c.pin([s + ' .cb-cta__title', s + ' .cb-cta__sub', s + ' .cb-btn--ghost'], 'var(--cb-on-dark, #fff)') : ''}
         ${s} .cb-cta__primary {
@@ -1565,8 +1575,8 @@ ${c.indent(slides, 12)}
           display: flex; align-items: center; gap: 16px; min-height: 46px; padding-block: 10px;
           ${p.align === 'left' ? '' : 'justify-content: center; text-align: center;'}
         }
-        ${s} .cb-an__msg { font-size: .92em; font-weight: 500; line-height: 1.45; color: inherit; ${p.dismiss ? 'flex: 1 1 auto;' : ''} }
-        ${s} .cb-an__link { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: .18em; white-space: nowrap; }
+        ${s} .cb-an__msg { font-size: var(--cb-t-text, .92em); font-weight: var(--cb-w-strong, 500); line-height: 1.45; color: inherit; ${p.dismiss ? 'flex: 1 1 auto;' : ''} }
+        ${s} .cb-an__link { color: inherit; font-weight: var(--cb-w-strong, 700); text-decoration: underline; text-underline-offset: .18em; white-space: nowrap; }
         ${s} .cb-an__close { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; cursor: pointer; border-radius: 50%; }
         ${s} .cb-an__close:hover { background: rgba(127,127,127,.18); }
         ${s} .cb-an__x { font-size: 1.12em; line-height: 1; font-weight: 700; color: inherit; }
@@ -1607,44 +1617,84 @@ ${c.indent(slides, 12)}
   /* as text.                                                               */
   /* --------------------------------------------------------------------- */
 
-  /* Advance widths of Inter ExtraBold, in thousandths of an em, measured
-     from the font. They set the drawing's proportions so each line fills the
-     width; the line is then held to that width with textLength, so another
-     font or a missing glyph changes its shape slightly, never its fit. */
+  /* Advance widths, in thousandths of an em, measured from the fonts. They set
+     the drawing's proportions so each line fills the width; the line is then
+     held to that width with textLength, so another font or a missing glyph
+     changes its shape slightly, never its fit. Open Sans is the default and is
+     measured at three weights, because its Regular runs a sixth narrower than
+     its Extrabold; Inter is measured at Extrabold. */
   var FT_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz .,'’&!?-–—:/+%$#()\"“”@";
-  var FT_ADV = [692, 441, 638, 657, 688, 634, 662, 588, 664, 662, 770, 665, 744, 723, 610, 585, 752, 749, 286,
+  var FT_INTER = [692, 441, 638, 657, 688, 634, 662, 588, 664, 662, 770, 665, 744, 723, 610, 585, 752, 749, 286,
     590, 738, 565, 943, 766, 773, 652, 782, 662, 660, 677, 727, 770, 1059, 761, 752, 679, 588, 638, 595, 638,
     601, 410, 639, 635, 283, 283, 593, 283, 927, 635, 619, 638, 638, 420, 573, 382, 635, 615, 863, 594, 618,
     581, 219, 353, 353, 354, 331, 683, 358, 579, 471, 500, 1000, 353, 400, 686, 1029, 660, 655, 382, 382, 586,
     581, 569, 1036];
-  function ftEm(text) {
+  var FT_OPEN = {
+    400: [572, 572, 572, 572, 572, 572, 572, 572, 572, 572, 632, 646, 630, 726, 556, 516, 727, 737, 279, 269, 612,
+      522, 899, 753, 778, 602, 778, 617, 548, 551, 729, 596, 923, 578, 559, 572, 556, 612, 479, 612, 562, 336, 543,
+      613, 252, 252, 525, 252, 926, 613, 602, 612, 612, 409, 477, 356, 613, 500, 775, 523, 501, 469, 260, 263, 259,
+      219, 169, 729, 264, 432, 322, 500, 1000, 263, 367, 572, 827, 572, 646, 295, 295, 398, 349, 349, 896],
+    600: [572, 572, 572, 572, 572, 572, 572, 572, 572, 572, 661, 659, 634, 733, 558, 533, 726, 751, 305, 300, 638,
+      543, 921, 783, 787, 615, 787, 639, 550, 565, 743, 623, 945, 623, 592, 576, 580, 623, 497, 623, 576, 362, 554,
+      635, 279, 279, 573, 279, 954, 635, 610, 623, 623, 432, 487, 396, 635, 534, 815, 551, 535, 479, 260, 274, 272,
+      243, 193, 739, 275, 455, 322, 500, 1000, 274, 390, 572, 864, 572, 646, 317, 317, 436, 397, 397, 897],
+    800: [586, 586, 586, 586, 586, 586, 586, 586, 586, 586, 726, 674, 649, 734, 549, 539, 740, 766, 348, 352, 687,
+      582, 967, 834, 797, 632, 797, 677, 577, 591, 757, 694, 1039, 723, 664, 611, 623, 643, 539, 643, 618, 413, 606,
+      670, 325, 324, 659, 323, 1000, 670, 637, 643, 643, 469, 517, 460, 670, 611, 910, 630, 610, 507, 260, 289, 309,
+      292, 250, 799, 290, 505, 318, 500, 1000, 289, 442, 586, 948, 577, 662, 359, 359, 524, 499, 499, 897]
+  };
+
+  /* The widths for the font and weight the headings are set in: between two
+     measured weights, in proportion. */
+  function ftWidths(p, tokens) {
+    var t = tokens || CB.DEFAULT_TOKENS;
+    if (/^"?Inter"?,/i.test(CB.fontPick(t, 'h').stack)) return FT_INTER;
+    var w = Math.max(400, Math.min(800, CB.num(p._hWeight, 0) || CB.typeStyle(t, 'hero').w));
+    var lo = w < 600 ? 400 : 600, f = (w - lo) / 200;
+    return FT_OPEN[lo].map(function (v, i) { return v + (FT_OPEN[lo + 200][i] - v) * f; });
+  }
+  /* Letters of Open Sans whose ink runs past their own width, by how much: the
+     leg of an R, the hook of a J. At this size that is a few pixels of letter
+     with no picture behind it, so a row is fitted to its ink, not its width.
+     Inter's stay inside to within a pixel. */
+  var FT_HANG = { left: { J: 94, j: 63 }, right: { f: 54, K: 16, '&': 14, k: 13, V: 13, R: 11, A: 8, Y: 8 } };
+  function ftHang(text, adv) {
+    if (adv === FT_INTER) return { l: 0, r: 0 };
+    return { l: (FT_HANG.left[text.charAt(0)] || 0) / 1000, r: (FT_HANG.right[text.charAt(text.length - 1)] || 0) / 1000 };
+  }
+  function ftEm(text, adv) {
     var em = 0;
     for (var i = 0; i < text.length; i++) {
       var k = FT_CHARS.indexOf(text.charAt(i));
-      em += (k < 0 ? 640 : FT_ADV[k]) / 1000;
+      em += (k < 0 ? 640 : adv[k]) / 1000;
     }
     return em;
   }
 
   /* Lays the lines out in a frame 1000 wide. Capitals need only their cap
      height; a line with lowercase or descenders needs room for them. */
-  function ftLayout(lines, fill, align) {
+  function ftLayout(lines, fill, align, adv) {
     var W = 1000, MAXFS = 520;
     var rows = lines.map(function (t) {
       var low = /[a-z]/.test(t), desc = /[gjpqy,;Q()]/.test(t);
-      return { t: t, em: Math.max(0.5, ftEm(t)), up: low ? 0.78 : 0.76, down: desc ? 0.23 : 0.02 };
+      var hang = ftHang(t, adv), em = Math.max(0.5, ftEm(t, adv));
+      return { t: t, em: em, ink: em + hang.l + hang.r, hang: hang, up: low ? 0.78 : 0.76, down: desc ? 0.23 : 0.02 };
     });
-    var widest = Math.max.apply(null, rows.map(function (r) { return r.em; }));
+    var widest = Math.max.apply(null, rows.map(function (r) { return r.ink; }));
     var y = 0;
     rows.forEach(function (r, i) {
-      r.fs = Math.min(MAXFS, W / (fill ? r.em : widest));
+      r.fs = Math.min(MAXFS, W / (fill ? r.ink : widest));
       r.len = Math.min(W, r.em * r.fs);
       r.y = y + r.up * r.fs;
       var next = rows[i + 1];
-      y = r.y + r.down * r.fs + (next ? 0.07 * Math.min(r.fs, Math.min(MAXFS, W / (fill ? next.em : widest))) : 0);
+      y = r.y + r.down * r.fs + (next ? 0.07 * Math.min(r.fs, Math.min(MAXFS, W / (fill ? next.ink : widest))) : 0);
     });
     var anchor = align === 'left' ? 'start' : 'middle';
-    rows.forEach(function (r) { r.x = anchor === 'start' ? 0 : W / 2; r.anchor = anchor; });
+    rows.forEach(function (r) {
+      var x = anchor === 'start' ? r.hang.l * r.fs : W / 2 + (r.hang.l - r.hang.r) / 2 * r.fs;
+      r.x = +x.toFixed(1);
+      r.anchor = anchor;
+    });
     return { W: W, H: Math.ceil(y), rows: rows };
   }
 
@@ -1712,7 +1762,7 @@ ${c.indent(slides, 12)}
 
       var art = '';
       if (lines.length) {
-        var L = ftLayout(lines, p.fit !== 'even', left ? 'left' : 'center');
+        var L = ftLayout(lines, p.fit !== 'even', left ? 'left' : 'center', ftWidths(p, c.tokens));
         var box = 'x="-4" y="-4" width="' + (L.W + 8) + '" height="' + (L.H + 8) + '"';
         var words = L.rows.map(function (r) {
           return '<text class="cb-ft__word" x="' + r.x + '" y="' + r.y.toFixed(1) + '" font-size="' + r.fs.toFixed(1) +
@@ -1757,7 +1807,7 @@ ${c.indent(slides, 12)}
           align-items: ${left ? 'flex-start' : 'center'}; text-align: ${left ? 'left' : 'center'};
         }
         ${s} .cb-ft__eyebrow {
-          font-size: calc(.75em * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-eyebrow-weight, 700);
+          font-size: calc(var(--cb-t-label, .75em) * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-w-label, 700);
           letter-spacing: calc(.12em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase;
           color: var(--cb-brand-ink, var(--cb-brand));
         }
@@ -1780,7 +1830,7 @@ ${c.indent(slides, 12)}
         ${s} .cb-ft__cut { position: relative; display: block; width: 100%; height: auto; overflow: visible; }
         ${s} .cb-ft__ground { fill: ${c.bg(p)}; }
         ${s} .cb-ft__word {
-          font-family: inherit; font-weight: var(--cb-h-weight, 800);
+          font-family: var(--cb-h-font, inherit); font-weight: var(--cb-w-hero, 800);
           letter-spacing: normal; text-transform: none; font-style: normal;
         }
         /* The sheen: bands of the brand pulled toward the ink and back. The
@@ -1814,7 +1864,7 @@ ${c.indent(slides, 12)}
         @media (prefers-reduced-motion: reduce) { ${s} .cb-ft__video { display: none; } }
 
         ${s} .cb-ft__sub {
-          font-size: calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1)); color: var(--cb-muted);
+          font-size: var(--cb-t-lead, calc(clamp(16px, 2.2vw, 19px) * var(--cb-body-scale, 1))); font-weight: var(--cb-w-lead, inherit); color: var(--cb-muted);
           max-width: 56ch; text-wrap: balance;
         }
         ${s} .cb-ft__cta { margin-top: 4px; }

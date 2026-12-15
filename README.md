@@ -121,9 +121,9 @@ Custom properties are declared on the wrapper element. A host page that also def
 `--cb-brand` doesn't win, and your tokens don't leak into the rest of the site.
 
 **The webfont goes under a name of its own.** A selector can't scope a font: its family
-name belongs to the whole page. So the blocks declare their webfont as `"cb Inter"` (or
-`"cb "` plus whichever family you import) and only their stack asks for it. The site's
-own text can't switch to it, even where its font list names Inter. See
+name belongs to the whole page. So the blocks declare their webfont as `"cb Open Sans"`
+(or `"cb "` plus whichever family you choose) and only their stack asks for it. The site's
+own text can't switch to it, even where its font list names Open Sans. See
 [Using a webfont](#using-a-webfont).
 
 **3. A defensive reset hands back the properties themes usually steal.**
@@ -331,7 +331,7 @@ embeds being sandboxed iframes that can't self-size.
 
 ### Sharing the reset
 
-Every block needs the same ~9.5 kB of defensive reset and design tokens. Stating it inside
+Every block needs the same ~10.7 kB of defensive reset and design tokens. Stating it inside
 each one meant a page of five blocks spent **most of its CSS on the same rules repeated
 five times** — and cleared Webflow's 50,000-character cap on its own.
 
@@ -341,11 +341,11 @@ pages the library actually ships, rather than on an abstract five:
 
 | Page | Blocks | Reset per block | Reset shared | |
 |---|---|---|---|---|
-| Support page | 4 | 50.9 kB CSS | **19.9 kB** | −61% |
-| Product page | 5 | 74.3 kB CSS | **32.2 kB** | −57% |
-| Capability page | 5 | 75.3 kB CSS | **33.9 kB** | −55% |
-| Landing page | 6 | 82.5 kB CSS | **30.8 kB** | −63% |
-| All 45 | 45 | 643.5 kB CSS | **193.7 kB** | −70% |
+| Support page | 4 | 53.9 kB CSS | **21.5 kB** | −60% |
+| Product page | 5 | 78.2 kB CSS | **34.1 kB** | −56% |
+| Capability page | 5 | 79.0 kB CSS | **35.7 kB** | −55% |
+| Landing page | 6 | 86.7 kB CSS | **32.6 kB** | −62% |
+| All 45 | 45 | 670.6 kB CSS | **200.3 kB** | −70% |
 
 Both columns count the same thing: every byte of CSS the page needs. The shared column
 includes the one copy of the reset, which an earlier version of this table left out — the
@@ -355,18 +355,18 @@ Complete exports of those starters, HTML + CSS + JS together:
 
 | Page | As written | Minified |
 |---|---|---|
-| Support page | 30.6 kB | **22.7 kB** |
-| Product page | 52.7 kB | **38.7 kB** |
-| Capability page | 53.8 kB | **42.5 kB** |
-| Landing page | 68.7 kB | **53.2 kB** |
+| Support page | 32.1 kB | **24.0 kB** |
+| Product page | 54.6 kB | **40.3 kB** |
+| Capability page | 55.6 kB | **44.0 kB** |
+| Landing page | 70.5 kB | **54.8 kB** |
 
 Three of the four fit in one embed minified. **The Landing page no longer does:** it has
-grown to 54,484 characters, and Webflow stops a Code Embed at 50,000. That does not stop it
+grown to 56,068 characters, and Webflow stops a Code Embed at 50,000. That does not stop it
 going on Webflow, because the Webflow export is split files: HTML in the Embed element, CSS
 in the page's head code, script before `</body>`, and Webflow allows 50,000 characters in
-each. Split that way the largest piece, the CSS, is under 22,000.
+each. Split that way the largest piece, the CSS, is under 24,000.
 
-About 2,200 characters of every export are the webfont's own `@font-face` rules, which
+About 3,000 characters of every export are the webfont's own `@font-face` rules, which
 keep the font inside the blocks (see [Using a webfont](#using-a-webfont)). An `@import`
 was about 100, and handed the font to the whole host page.
 
@@ -375,8 +375,8 @@ limit of the place it goes, and names the piece that is over; for a single-embed
 judges the whole thing. It used to measure every export as one embed against 50 × 1024 —
 51,200, where Webflow counts 50,000 characters — which let a real overflow through and
 would have flagged a split export that was fine. Any single block fits on its own; the
-largest, Territory Map, is about 31,800 characters minified, and 7,600 of those are the
-outline of every state. That outline was 9,500 until the generator stopped repeating the
+largest, Featured News, is about 41,100 characters minified. Territory Map is next at about
+33,000, and 7,600 of those are the outline of every state. That outline was 9,500 until the generator stopped repeating the
 `l` before every pair and the space before every minus sign; the shapes are pixel-identical.
 
 The markup is **byte-identical either way** — switching modes never means re-pasting your
@@ -565,6 +565,7 @@ and answers one question: if this were pasted right now, what would go wrong?
 | **Oversized images** | A master more than 3× the width of the box it is poured into |
 | **Embed cap** | Total over the target platform's limit, with the way out |
 | **Webfont not contained** | An imported font whose stylesheet the builder couldn't read, so it went out as an `@import` and the host page shares the family |
+| **A font did not load** | A Google font chosen by name that Google didn't answer for, usually a misspelling, so visitors get the fallback |
 | **Needs JavaScript** | Which blocks stop responding in a rich-text field |
 
 Findings name the block they came from and say what to do. A clean project collapses to a
@@ -690,6 +691,7 @@ Applied centrally, so they behave identically on all 45 blocks:
 | **Top / bottom padding** | Independent overrides; read `auto` until you change them |
 | **Heading size** | Multiplies the project heading size for this block only; `1×` leaves it alone |
 | **Heading letter spacing** | Added on top of the project value |
+| **Heading weight** | One weight for every heading in this block, over whatever the text styles say |
 | **Body size** | Same idea for the body copy in this block |
 | **Colour scheme** | Light, dark, or swap as the block scrolls in; `Follow the project` by default |
 | **Override text colour** | Sets body and heading colour for one block; a dark band keeps its defended colour |
@@ -697,58 +699,78 @@ Applied centrally, so they behave identically on all 45 blocks:
 | **Visibility** | Hide on mobile (≤640px) or desktop (>640px) |
 | **Reveal on scroll** | Fade, fade-up or scale as the block enters the viewport |
 
-The three type controls only appear where they can do something. Logo Marquee,
+The type controls only appear where they can do something. Logo Marquee,
 Announcement Bar and Jump Links have no heading, and Table has none until it is
-given cells, so none of them is offered heading size or heading letter spacing;
+given cells, so none of them is offered heading size, letter spacing or weight;
 every other block is. A control that cannot change anything is just noise, and
 Advanced repeats on all 45 blocks.
 
 
-### Typography (Design tokens → Typography)
+### Typography (Design tokens → Fonts, Heading styles, Text styles)
 
-Every component's text is adjustable without opening the CSS. Eleven controls,
-split by the role the text plays:
+**Two fonts.** The body has one and the headings can have another; left at **Same as the
+body**, they share it. Both menus offer the same list, and
+[Using a webfont](#using-a-webfont) covers what is on it.
 
-| | Size | Letter spacing | Line height | Weight |
-|---|---|---|---|---|
-| **Body** | ✓ | ✓ | ✓ | — |
-| **Heading** | ✓ | ✓ | ✓ | ✓ |
-| **Eyebrow** | ✓ | ✓ | — | ✓ |
+**Twelve text styles.** Every piece of text in the library is one of these, so setting a
+style sets it everywhere it appears. Each has a size on a desktop, a size on a phone and a
+weight, in one table:
 
-"Eyebrow" is the small uppercase line above a heading — `PERFORMANCE`,
-`NEW FOR 2026`.
+| Style | Where it is used | Desktop | Phone | Weight | Blocks |
+|---|---|---|---|---|---|
+| **Hero headline** | Banners and sliders | 60 | 32 | Extrabold | 5 |
+| **Section heading** | The top of a block | 38 | 26 | Extrabold | 34 |
+| **Subheading** | Stories, steps, tabs | 28 | 20 | Bold | 12 |
+| **Card heading** | Cards, questions | 17.9 | 17.9 | Bold | 17 |
+| **Large numbers** | Stats, prices | 46 | 30 | Extrabold | 7 |
+| **Introduction** | Under a headline | 19 | 16 | Regular | 8 |
+| **Body text** | Articles, lists | 16 | 16 | Regular | 45 |
+| **Card text** | Descriptions | 14.7 | 14.7 | as body | 19 |
+| **Small print** | Dates, captions | 13.6 | 13.6 | as body | 19 |
+| **Quotes** | Testimonials, pull quotes | 28 | 20 | Medium | 2 |
+| **Eyebrow** | The uppercase line above a heading | 12 | 12 | Bold | 31 |
+| **Links and names** | Tabs, people | — | — | As designed | 21 |
 
-**These adjust rather than replace.** Sizes multiply, spacing and line height
-add. That matters because one type scale is not one type *size*: a hero
-headline is deliberately set tighter (`-.03em`) than a card title (`-.01em`),
-and a 60px display is not a 38px section title. Flattening those to shared
-values would redesign every block the first time you touched a slider.
-Instead, "heading letter spacing +5" moves *both* by the same amount and keeps
-the hero tighter than the card, which is what you meant.
+- **The boxes show what a visitor gets**, in pixels. Grey values are the design's own; one
+  you have set turns bright. Empty a box to put it back.
+- **Between the two sizes, text grows with the window.** Set only the desktop size and the
+  phone size keeps the proportion it ships with. The phone size is exact at 390px wide.
+- **Card heading, Card text, Small print and Eyebrow follow Body text** until they are set.
+  So does the Introduction. Once set, a size stays what you typed.
+- **The weight menus list only weights the font has.** Pick Lato for the headings and
+  they offer Light, Regular, Bold and Black. If the design asks for a weight the font
+  lacks, the menu shows the one a browser would use instead.
+- **Links and names** has no size, because tabs, links and people's names each take the
+  size of the text around them. **As designed** keeps the mix of weights they ship with.
 
-At `1×` and `0` the output is byte-identical to having no controls at all —
-verified by comparing computed styles element-for-element against the previous
-release, at two viewport widths.
+Four things keep a size setting of their own in the block: the Kinetic Text headline, the
+Spec Strip value, Mosaic Grid's tiles, which size to the tile, and the headline on Parallax
+Banner and Hero Slider, whose slider starts at **auto** and follows Hero headline until it
+is moved. Buttons have their own section, with a size and a label weight.
 
-Sizes scale the entire responsive curve, not just its ceiling. A headline set
-as `clamp(32px, 6vw, 60px)` becomes `calc(clamp(32px, 6vw, 60px) * 1.35)`, so
-the slider keeps working on a wide screen where the `6vw` term is what's
-actually in force. Scaling only the `60px` would have looked like a dead
-control above about 1000px.
+**Sliders for the rest.** Scale headings together multiplies every heading size but Card
+heading, and the table shows the result. Letter spacing and line height are set for
+headings and for body text, and letter spacing for eyebrows.
 
-Two of these you already had under other names. **Body size** is the old *Base
-size*, renamed for symmetry; it now also reaches text that happens to be
-clamped in px, like a hero subtitle, which it previously skipped.
+**Spacing adjusts rather than replaces.** A hero headline is deliberately set tighter
+(`-.03em`) than a card title (`-.01em`), so "heading letter spacing +5" moves *both* by the
+same amount and keeps the hero tighter than the card, which is what you meant.
 
-Coverage is measured, not assumed. Each control is moved, both trees are rendered
-in their own frame, and the elements whose computed style actually changes are
-counted per component:
+**Left alone, the styles add nothing.** A block reads each size as
+`var(--cb-t-title, clamp(26px, 3.6vw, 38px))`, and the variable is only exported once the
+style is set. Every element in the library was compared with the release before, at two
+window widths, with no difference.
+
+Coverage is measured, not assumed. `test/typography.html` gives every style a size no other
+has and the headings a font of their own, then reads back every word in every block and
+fails if any is on no style, or in the wrong font. The Blocks column above is the number of
+blocks that change when the style does. The sliders are counted the same way:
 
 | Control group | Reaches |
 |---|---|
 | Body size · letter spacing · line height | **45 of 45** |
-| Heading size · letter spacing · line height · weight | **41 of 45** |
-| Eyebrow size · letter spacing · weight | **30 of 45** |
+| Heading scale · letter spacing · line height | **41 of 45** |
+| Eyebrow size · letter spacing · weight | **31 of 45** |
 
 All four heading misses are correct rather than gaps. Logo Marquee, Announcement
 Bar and Jump Links have no heading — which is why they are not offered the
@@ -757,32 +779,36 @@ default content it renders a placeholder line and no heading; give it cells and
 its title and eyebrow follow the tokens like everything else. The eyebrow figure
 is simply how many blocks have an eyebrow.
 
-That check has earned its place. It found four eyebrows an early pass had missed —
-including two literally named `__eyebrow` — twelve headings inheriting body line
-height instead of heading line height, and a logo wordmark being tracked as a
-heading. All fixed.
+Heading size, letter spacing and weight, and body size, can be overridden for a single
+block under **Advanced**. The sizes and spacing compose with the project values, so `1×`
+and `0` there always mean "same as the rest of the page".
 
-Any of heading size, heading letter spacing and body size can be overridden for
-a single block under **Advanced** — those compose with the project values, so
-`1×` and `0` there always mean "same as the rest of the page".
+**A project saved before text styles existed opens looking the same.** It stays in Inter,
+its old heading weight becomes the weight of each heading style, and its eyebrow settings
+become the Eyebrow style. Pick **Open Sans** under Fonts to bring it up to date. One thing
+can differ: the old heading weight missed Pricing's plan names, and the new one doesn't.
 
 ### The ramp a new component picks from
 
 Adjustable does not mean arbitrary. Every size in the library comes from this
 list, and a value that is not on it is drift rather than intent:
 
-| Role | Size | Weight / leading / tracking | Used |
+| Role | In the panel | Size | Weight / leading / tracking |
 |---|---|---|---|
-| **Display** | `clamp(32px, 6vw, 60px)` | 800 / 1.08 / −.03em | 3 |
-| **Section title** | `clamp(26px, 3.6vw, 38px)` | 800 / 1.15 / −.02em | 23 |
-| **Subsection** | `clamp(20px, 2.6vw, 28px)` | 700 / 1.2 / −.015em | 8 |
-| **Figure** | `clamp(30px, 5vw, 46px)` | 800 / 1 / −.03em | 4 |
-| **Standfirst** | `clamp(16px, 2.2vw, 19px)` | 400 / 1.5 | 3 |
-| **Card title** | `1.12em` | 700 / 1.3 / −.01em | 10 |
-| **Body** | `1em` | 400 / 1.6 | — |
-| **Supporting** | `.92em` | 400 / 1.6, muted | 10 |
-| **Caption** | `.85em` | 400 / 1.55, muted | 14 |
-| **Label** | `.75em` | 700 / +.12em, caps | 20 |
+| **Display** | Hero headline | `clamp(32px, 6vw, 60px)` | 800 / 1.08 / −.03em |
+| **Section title** | Section heading | `clamp(26px, 3.6vw, 38px)` | 800 / 1.15 / −.02em |
+| **Subsection** | Subheading, Quotes | `clamp(20px, 2.6vw, 28px)` | 700 / 1.2 / −.015em |
+| **Figure** | Large numbers | `clamp(30px, 5vw, 46px)` | 800 / 1 / −.03em |
+| **Standfirst** | Introduction | `clamp(16px, 2.2vw, 19px)` | 400 / 1.5 |
+| **Card title** | Card heading | `1.12em` | 700 / 1.3 / −.01em |
+| **Body** | Body text | `1em` | 400 / 1.6 |
+| **Supporting** | Card text | `.92em` | 400 / 1.6, muted |
+| **Caption** | Small print | `.85em` | 400 / 1.55, muted |
+| **Label** | Eyebrow | `.75em` | 700 / +.12em, caps |
+
+A new component writes these through the style's variable, with the size as the fallback:
+`font-size: calc(var(--cb-t-title, clamp(26px, 3.6vw, 38px)) * var(--cb-h-scale, 1))`. A
+size written any other way is one the panel can't reach, and the typography harness fails.
 
 **`clamp()` above card level, `em` below it.** Headings answer to the viewport —
 they are the page's architecture and should grow on a desktop. Everything from
@@ -1010,51 +1036,61 @@ pinned to an absolute value for one block if you want it.
 
 ### Using a webfont
 
-**Inter is the default and needs no setup.** Picking it puts Inter's font files in the
-export for you, over the weight range 400–800 so nothing the components ask for gets
-synthesised into a fake bold. It's the one difference between **Inter** and **Inter if
-installed, else Helvetica** in the font list: the second names the same family but loads
-nothing, so it only resolves for visitors who already have Inter locally. Pick that one,
-or **System UI**, if you'd rather exports made no external request at all.
+**Open Sans is the default and needs no setup.** Its font files go in the export for you,
+over the weight range 300–800 and with a true italic, so nothing the components ask for
+gets synthesised into a fake bold or a slanted upright.
+
+**Design tokens → Fonts** sets the body font and, if you want a different one, the heading
+font. Each menu has:
+
+- **Open Sans** and **Inter**, which ship with the builder.
+- **Sixteen more Google fonts**, from Roboto and Lato to Merriweather and Playfair Display.
+- **Another Google font, by name…** Type any family on fonts.google.com as it is spelled
+  there. The line under the box says when it has loaded and how many weights it has, or
+  that Google has no font by that name.
+- **Fonts already on the visitor's device**: the system font, Helvetica, Georgia and a few
+  more. Pick one of these if you'd rather exports made no outside request at all.
+- **A webfont address…**, for a stylesheet from Google Fonts or another service, and
+  **A font list…**, for a CSS font list written by hand.
 
 **The font stays inside the blocks.** A font's family name belongs to the whole page:
 no selector can fence a `@font-face` rule into one part of it. Exports used to
-`@import` Google's stylesheet, which declared `"Inter"` for the entire host page, and any
-of the site's own text whose font list named Inter switched to the blocks' copy. In
+`@import` Google's stylesheet, which declared the family for the entire host page, and any
+of the site's own text whose font list named it switched to the blocks' copy. In
 SmartEdit that showed up as other components' fonts changing whenever the font token was
 edited. Exports now declare the same files under a name only the blocks ask for,
-`"cb Inter"`, with the stack `"cb Inter", "Inter", "Helvetica Neue", Helvetica, Arial,
-sans-serif`. The host can't name a family it has never heard of, so nothing outside the
+`"cb Open Sans"`, with the stack `"cb Open Sans", "Open Sans", "Segoe UI", "Helvetica
+Neue", Helvetica, Arial, sans-serif`. The host can't name a family it has never heard of, so nothing outside the
 blocks changes. `test/hostile-host.html` checks every font a paste brings is under a
 private name, and `test/defaults.html` checks there is no `@import`.
 
-If an editor strips the font rules, the stack falls back to Inter where the visitor has
-it installed, then Helvetica Neue, Helvetica and Arial. That's why the stack has real
-names in it rather than ending at `sans-serif`.
+If an editor strips the font rules, the stack falls back to Open Sans where the visitor has
+it installed, then Segoe UI, Helvetica Neue, Helvetica and Arial. That's why the stack has
+real names in it rather than ending at `sans-serif`.
 
-For any **other** font, two settings, and both are required — importing a font does not
-switch to it:
+With **A webfont address…**, the family name is read out of the URL, so
+`…css2?family=Archivo:…` resolves to `"Archivo"` with the system stack behind it. Choosing
+that option with no address set falls back to the system stack rather than breaking. **A
+font list…** that names the family by hand finds it too. An address nothing is set to use
+is not loaded.
 
-1. **Design tokens → Typography → Webfont @import URL** — paste the Google Fonts URL
-2. **Font stack** — choose **The webfont imported below**
-
-The family name is read out of the URL, so `…css2?family=Open+Sans:…` resolves to
-`"Open Sans"` with the system stack behind it as a fallback. Choosing that option with
-no URL set falls back to the system stack rather than breaking. A **Custom…** stack that
-names the imported family by hand finds it too.
-
-When you enter the URL, the builder reads that stylesheet once and keeps its
+When you choose a font, the builder reads its stylesheet once and keeps the
 `@font-face` rules with the project. Those rules are exported under the private name
-(`"cb Open Sans"`), and anything else in the stylesheet, such as class rules or tracking
+(`"cb Archivo"`), and anything else in the stylesheet, such as class rules or tracking
 imports some providers add, is left out. The rules are checked before they're written,
 so a project file from elsewhere can't use them to put anything but a font into the
-export.
+export. A font chosen by name is trimmed to the Latin alphabets and, for a variable font, to
+one rule instead of one per weight. That comes to under 2,000 characters for most of the
+menu. Lato, Poppins and the two Barlows are not variable fonts, so they take 5,000 to 8,000.
 
-If the builder can't read the stylesheet (you're offline, or the provider doesn't allow
-it to be read from another site), the export falls back to an `@import` as the first
-rule in the CSS. That font is then shared with the host page, so **Preflight warns "The
-webfont is not contained"** and names the family. It reads the stylesheet again whenever
-the URL changes or the project is opened. Google Fonts URLs work.
+If the builder can't read the stylesheet at an address (you're offline, or the provider
+doesn't allow it to be read from another site), the export falls back to an `@import` as
+the first rule in the CSS. That font is then shared with the host page, so **Preflight
+warns "The webfont is not contained"** and names the family. A font chosen by name is never
+imported that way: if Google doesn't answer for it the export uses the fallback font, and
+**Preflight warns "A font did not load"**. The builder tries again the next
+time it is opened.
+
 **Reveal on scroll is pure CSS** — an `animation-timeline: view()` scroll timeline, no
 JavaScript, so it still animates in editors that strip `<script>`. Scroll timelines sit
 around 85% support, so it is layered strictly as an enhancement: the block renders
@@ -1353,7 +1389,12 @@ test/
                         weight and section padding back off the emitted CSS and
                         fails if any of them is not a named role on the ramp,
                         which is what stops the scale drifting apart again as
-                        the library grows; 36 assertions
+                        the library grows. Checks a size typed in the text
+                        styles is the size rendered, on a desktop and on a
+                        390px phone, whatever else is scaling it. Then gives
+                        every style a size of its own and reads back every word
+                        in every block: all of it must be on a style, with the
+                        heading font on headings and nowhere else; 49 assertions
   preflight.html        Asserts the findings are actionable: nothing fires on an
                         untouched project, everything fires once a real image
                         goes in undescribed, a dead image link is an error, a
@@ -1363,8 +1404,8 @@ test/
                         project lacks is named, a Webflow export is sized
                         piece by piece, in the characters Webflow counts, and a
                         territory naming a state the map does not know, or a
-                        state two territories both claim, is caught; 50
-                        assertions
+                        state two territories both claim, is caught, and a
+                        Google font that never loaded is named; 52 assertions
   scroll-range.html     The case the degradation harness cannot reach: scroll
                         timelines exist but never advance — a block nobody
                         scrolls to, a preview frame that does not scroll. Asserts
@@ -1416,7 +1457,10 @@ test/
                         the fields inside a list. A list with a limit stops
                         adding and duplicating at it and says why, and entries
                         named by formatted text are named by their words, not
-                        their marks; 45 assertions
+                        their marks. The text-style table shows the sizes a
+                        block ships with, ignores half a number, puts an emptied
+                        box back, and lists only weights the font has; 59
+                        assertions
   gate.html             Asserts the password check opens for the right password
                         and nothing else: one letter short, a capital, a
                         tampered hash or cost, a malformed line. That the same
@@ -1426,19 +1470,23 @@ test/
                         assertions
   freshness.html        Asserts the build check corrects a genuinely stale page and,
                         just as importantly, leaves every other case alone; 14 assertions
-  defaults.html         Pins what a brand new project ships as — Inter actually
+  defaults.html         Pins what a brand new project ships as — Open Sans actually
                         loaded rather than merely named, under a private name
                         and with no @import, 1px button corners —
                         since a default that reverts is invisible until an
                         export is already out the door. Then that an imported
                         webfont is declared the same way and a hostile face is
                         dropped, and that every block carries one build stamp.
+                        That a heading font loads beside the body's, a name
+                        Google does not have is reported and never imported,
+                        and a project from when Inter was the default stays in
+                        Inter.
                         And what an old one
                         opens as: a Parallax Banner saved under the retired
                         strength slider keeps the movement it was given. And
                         the two samples that quote the size of the library are
                         read against the registry, since they still said 41
-                        after the library reached 44; 40 assertions
+                        after the library reached 44; 57 assertions
   radius.html           Asserts one slider reaches every rounded container and
                         that circles and pills are left alone, and fails if any
                         container drifts onto a bare pixel radius; 19 assertions
@@ -1523,7 +1571,7 @@ copy it fetched ten minutes ago — which is how one intermittent carousel failu
 survived two rounds of "fixes" that were never actually running.
 ```
 
-**Sixteen harnesses, 1,079 assertions**, plus two that report coverage rather than a count:
+**Sixteen harnesses, 1,125 assertions**, plus two that report coverage rather than a count:
 `gallery.html` builds all 45 through the real export path, and `degrade.html` judges all 45
 under six separate CSS failures. Every one is green at the build in `version.txt`.
 

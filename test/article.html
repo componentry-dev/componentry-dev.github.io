@@ -69,8 +69,8 @@ check('{small} sets one small', !!sized.querySelector('p.cb-ar__small'), true);
 check('and the mark itself is not printed', /\{(large|small)\}/.test(sized.textContent), false);
 check('a sized first paragraph is not also the introduction', sized.querySelectorAll('.cb-ar__lead').length, 0);
 var css = CB.build({ type: 'article', cls: 'cb-ar-t', props: CB.defaults(CB.get('article')) }, CB.DEFAULT_TOKENS, { omitBase: true }).css;
-check('large is the introduction\'s size', /\.cb-ar__lead, [^{]*\.cb-ar__large \{ font-size: calc\(clamp\(16px/.test(css), true);
-check('extra large is the subsection size', /\.cb-ar__xl \{\s*font-size: calc\(clamp\(20px, 2\.6vw, 28px\)/.test(css), true);
+check('large is the introduction\'s size', /\.cb-ar__lead, [^{]*\.cb-ar__large \{\s*font-size: var\(--cb-t-lead, calc\(clamp\(16px/.test(css), true);
+check('extra large is the size of a quote', /\.cb-ar__xl \{\s*font-size: var\(--cb-t-quote, calc\(clamp\(20px, 2\.6vw, 28px\)/.test(css), true);
 
 // --- settings on a paragraph or heading --------------------------------------
 var set = dom(body('{center} Centred\n{xl brand justify} Big\n{center brand} ## Heading\n{foo} Words\n{large large} Twice', { lead: false }));

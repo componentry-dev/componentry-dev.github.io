@@ -52,6 +52,118 @@ CB.Inspector = (function () {
     return { text: p, button: q };
   }
 
+  /* A field's condition. One object needs all of its keys to match; a list of
+     them needs any one, for a field two different choices can call for. */
+  function meets(when, values) {
+    return (Array.isArray(when) ? when : [when]).some(function (w) {
+      return Object.keys(w).every(function (key) { return w[key].indexOf(values[key]) > -1; });
+    });
+  }
+
+  /* The text styles, as a table: one row for each kind of text, with the size
+     on a desktop, the size on a phone and the weight. Every box always shows
+     what a visitor gets. A value still following the design is muted, one that
+     has been set is bright, and emptying a box puts it back.
+
+     The font decides which weights are offered, so the table redraws its menus
+     whenever the panel repaints (node.refresh). */
+  var WEIGHTS = { 100: 'Thin', 200: 'Extralight', 300: 'Light', 400: 'Regular', 500: 'Medium',
+                  600: 'Semibold', 700: 'Bold', 800: 'Extrabold', 900: 'Black' };
+  function typeTable(field, props, onInput) {
+    var box = el('div', 'fld tt');
+    var rows = [];
+    var head = el('div', 'tt__row tt__row--head');
+    head.setAttribute('aria-hidden', 'true');
+    head.innerHTML = '<span></span><span>Desktop</span><span>Phone</span><span>Weight</span>';
+    box.appendChild(head);
+
+    function show(n) { return String(+n.toFixed(1)); }
+
+    CB.TYPE_ROLES.filter(function (r) { return field.roles.indexOf(r.k) >= 0; }).forEach(function (r) {
+      var row = el('div', 'tt__row');
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', r.label);
+      row.setAttribute('data-role', r.k);
+      var name = el('span', 'tt__name');
+      name.innerHTML = '<b></b><i></i>';
+      name.firstChild.textContent = r.label;
+      name.lastChild.textContent = r.where;
+      row.appendChild(name);
+
+      function size(part, label) {
+        var input = el('input', 'ctl tt__size');
+        input.type = 'text';
+        input.inputMode = 'decimal';
+        input.setAttribute('aria-label', r.label + ', ' + label + ' size in pixels');
+        var typing = false;
+        function put(v) { CB.setType(props, r.k, part, v); onInput(); }
+        input.addEventListener('input', function () {
+          typing = true;
+          var n = parseFloat(input.value);
+          /* Half-typed numbers wait: the 4 of 48 is not a size anyone wants,
+             and an empty box is the way back to the design. */
+          if (!input.value.trim()) put(0); else if (n >= 8) put(n);
+        });
+        input.addEventListener('blur', function () { typing = false; refresh(); });
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { typing = false; refresh(); input.select(); return; }
+          if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+          e.preventDefault();
+          typing = false;
+          put(Math.round(CB.typeStyle(props, r.k)[part]) + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1));
+        });
+        input.addEventListener('focus', function () { input.select(); });
+        input.refresh = function (st) {
+          input.classList.toggle('is-set', st[part + 'Set']);
+          if (!typing) input.value = show(st[part]);
+        };
+        return input;
+      }
+
+      var d, p, w;
+      if (r.d || r.em) {
+        row.appendChild(d = size('d', 'desktop'));
+        row.appendChild(p = size('p', 'phone'));
+      } else {
+        row.appendChild(el('span', 'tt__none'));
+        row.appendChild(el('span', 'tt__none'));
+      }
+      if (r.w) {
+        w = el('select', 'ctl ctl--select tt__w');
+        w.setAttribute('aria-label', r.label + ', weight');
+        w.addEventListener('change', function () { CB.setType(props, r.k, 'w', w.value); onInput(); });
+        row.appendChild(w);
+      } else {
+        var as = el('span', 'tt__as');
+        as.textContent = 'as body';
+        row.appendChild(as);
+      }
+
+      function refresh() {
+        var st = CB.typeStyle(props, r.k);
+        if (d) { d.refresh(st); p.refresh(st); }
+        if (!w) return;
+        var have = CB.fontWeights(props, r.font) || [300, 400, 500, 600, 700, 800, 900];
+        var mixed = st.dw === 'mixed';
+        var std = mixed ? 0 : CB.nearWeight(st.dw, have);
+        var now = st.wSet ? CB.nearWeight(st.w, have) : std;
+        /* The design's own weight is stored as "not set", so it goes on
+           following the design; the menu only ever lists real weights. */
+        w.innerHTML = (mixed ? '<option value="0">As designed</option>' : '') + have.map(function (n) {
+          return '<option value="' + (n === std ? 0 : n) + '">' + WEIGHTS[n] + '</option>';
+        }).join('');
+        w.value = String(now === std ? 0 : now);
+        w.classList.toggle('is-set', st.wSet && now !== std);
+      }
+      rows.push(refresh);
+      box.appendChild(row);
+    });
+
+    box.refresh = function () { rows.forEach(function (f) { f(); }); };
+    box.refresh();
+    return box;
+  }
+
   function control(field, get, set, onInput) {
     var wrap = el('div', 'fld');
     var id = 'f-' + Math.random().toString(36).slice(2, 8);
@@ -485,12 +597,7 @@ CB.Inspector = (function () {
            every kind, which is most of them wrong most of the time. */
         var subConds = [];
         function applySubConditions() {
-          subConds.forEach(function (c) {
-            var show = Object.keys(c.when).every(function (key) {
-              return c.when[key].indexOf(item[key]) > -1;
-            });
-            c.node.classList.toggle('is-hidden', !show);
-          });
+          subConds.forEach(function (c) { c.node.classList.toggle('is-hidden', !meets(c.when, item)); });
         }
         (field.fields || []).forEach(function (sub) {
           var node = control(
@@ -1254,6 +1361,8 @@ CB.Inspector = (function () {
         node = listEditor(field, props, changed);
       } else if (field.t === 'grid') {
         node = gridEditor(field, props, changed, def);
+      } else if (field.t === 'type') {
+        node = typeTable(field, props, changed);
       } else {
         node = control(
           field,
@@ -1263,8 +1372,25 @@ CB.Inspector = (function () {
         );
       }
 
+      /* A line under the field that follows its value: note(props) answers
+         with a sentence, or nothing. */
+      if (field.note) {
+        var note = el('p', 'fld__note');
+        note.setAttribute('aria-live', 'polite');
+        node.appendChild(note);
+        node.refresh = function () {
+          var n = field.note(props) || '';
+          if (note.textContent !== n) note.textContent = n;
+          note.hidden = !n;
+        };
+      }
+
       var words = [field.label || field.k];
       (field.fields || []).forEach(function (s) { if (s.label) words.push(s.label); });
+      (field.roles || []).forEach(function (k) {
+        CB.TYPE_ROLES.forEach(function (r) { if (r.k === k) words.push(r.label, r.where); });
+        words.push('size', 'weight', 'phone');
+      });
       current.items.push({ field: field, node: node, words: norm(words.join(' ')) });
       if (field.when) conditionals.push({ node: node, when: field.when });
       current.body.appendChild(node);
@@ -1287,12 +1413,7 @@ CB.Inspector = (function () {
     function changed() { paint(); onChange(); }
 
     function paint() {
-      conditionals.forEach(function (c) {
-        var show = Object.keys(c.when).every(function (key) {
-          return c.when[key].indexOf(props[key]) > -1;
-        });
-        c.node.classList.toggle('is-hidden', !show);
-      });
+      conditionals.forEach(function (c) { c.node.classList.toggle('is-hidden', !meets(c.when, props)); });
 
       var q = norm(query), hits = 0;
       groups.forEach(function (g) {
@@ -1303,7 +1424,10 @@ CB.Inspector = (function () {
           it.node.classList.toggle('is-filtered', !match);
           if (it.node.classList.contains('is-hidden')) return;
           if (match) shown++;
-          if (it.field.k && !same(props[it.field.k], base[it.field.k])) edits++;
+          if (it.node.refresh) it.node.refresh();
+          (it.field.keys || (it.field.k ? [it.field.k] : [])).forEach(function (k) {
+            if (!same(props[k], base[k])) edits++;
+          });
         });
         hits += q ? shown : 0;
         /* While searching, a section with a match is open whatever its fold,
@@ -1327,7 +1451,9 @@ CB.Inspector = (function () {
     paint();
 
     return {
-      filter: function (q) { query = String(q || ''); return paint(); }
+      filter: function (q) { query = String(q || ''); return paint(); },
+      /* For something that changed outside the panel: a font that has loaded. */
+      repaint: paint
     };
   }
 

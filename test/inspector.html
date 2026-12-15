@@ -223,6 +223,42 @@ window.addEventListener('load', function () {
   check('without fold: settings, every section opens', sections(), '+Brand +Shape');
   host.querySelectorAll('.ig__toggle')[1].click();
   check('and a change is measured from the defaults it is given', host.querySelectorAll('.ig__badge')[1].textContent, '1 changed');
+
+  // --- the text-style table -------------------------------------------------
+  var T = Object.assign({}, CB.DEFAULT_TOKENS), told = 0;
+  var tv = I.render(host, { props: [
+    { t: 'section', label: 'Heading styles' },
+    { t: 'type', k: '_h', label: 'Heading styles', roles: ['title', 'card'], keys: ['tTitle', 'tTitleP', 'tTitleW', 'tCard', 'tCardP', 'tCardW'] },
+    { k: 'hFontName', t: 'text', label: 'Name', when: [{ font: ['google'] }, { hFont: ['google'] }], note: function (p) { return p.hFontName ? 'Looking for ' + p.hFontName : ''; } }
+  ] }, T, function () { told++; }, { panel: 'tokens', defaults: CB.DEFAULT_TOKENS });
+  var cell = function (role, i) { return host.querySelectorAll('[data-role="' + role + '"] .tt__size')[i]; };
+  var weight = function (role) { return host.querySelector('[data-role="' + role + '"] .tt__w'); };
+  var type = function (node, v) { node.focus(); node.value = v; node.dispatchEvent(new Event('input', { bubbles: true })); };
+  check('it shows the sizes and weight a block ships with',
+        [cell('title', 0).value, cell('title', 1).value, weight('title').selectedOptions[0].textContent].join(), '38,26,Extrabold');
+  check('every box says what it is', [cell('title', 1).getAttribute('aria-label'), weight('title').getAttribute('aria-label')].join(' / '),
+        'Section heading, phone size in pixels / Section heading, weight');
+  check('none of it is marked as changed', host.querySelectorAll('.is-set').length, 0);
+  type(cell('title', 0), '4');
+  check('half a number is not taken for a size', T.tTitle + ' ' + told, '0 0');
+  type(cell('title', 0), '48');
+  check('a size is stored, and marked', T.tTitle + ' ' + cell('title', 0).classList.contains('is-set'), '48 true');
+  check('the phone size beside it keeps its proportion', cell('title', 1).value, '32.8');
+  weight('title').value = '300'; weight('title').dispatchEvent(new Event('change', { bubbles: true }));
+  check('the section counts both', host.querySelector('.ig__badge').textContent, '2 changed');
+  type(cell('title', 0), ''); cell('title', 0).blur();
+  check('an empty box goes back to the design', T.tTitle + ' ' + cell('title', 0).value, '0 38');
+  cell('card', 0).focus();
+  cell('card', 0).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+  check('an arrow key steps from what is shown', cell('card', 0).value, '19');
+  check('a weight menu lists only what the font has', weight('card').options.length, 6);
+  T.font = 'system'; tv.repaint();
+  check('and follows the font when that changes', weight('card').options.length, 7);
+  var nameField = [].filter.call(host.querySelectorAll('.fld'), function (f) { return f.querySelector('.fld__note'); })[0];
+  check('a field shown for either of two settings starts hidden', nameField.classList.contains('is-hidden'), true);
+  T.hFont = 'google'; T.hFontName = 'Lato'; tv.repaint();
+  check('appears for the second, with its note', nameField.classList.contains('is-hidden') + ' ' + nameField.querySelector('.fld__note').textContent, 'false Looking for Lato');
+  check('and a style is found by name', tv.filter('card heading'), 1);
   try { localStorage.removeItem('componentry.ui.v1'); } catch (e) {}
 
   document.getElementById('out').textContent = log.join('\n');
