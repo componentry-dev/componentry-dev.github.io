@@ -543,6 +543,16 @@ CB.Preflight = (function () {
       });
     });
 
+    CB.fontSources(tokens).missing.forEach(function (name) {
+      out.push({
+        level: 'warn',
+        block: null,
+        title: 'A font did not load',
+        detail: 'Google Fonts did not answer for “' + name + '”, so the export shows its fallback font instead.',
+        fix: 'Check the spelling under Design tokens → Fonts against fonts.google.com, or pick one from the menu.'
+      });
+    });
+
     /* ---- behaviour that depends on scripts surviving ---- */
     var jsBlocks = instances.filter(function (i) {
       var b = CB.build(i, tokens);

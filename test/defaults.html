@@ -43,16 +43,17 @@ function css(over) {
 }
 
 var INTER = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap';
+var OPEN = 'https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap';
 
 // --- the three defaults --------------------------------------------------
-check('font stack is the private Inter, then Inter and a real fallback',
-      CB.fontStack(tok()), '"cb Inter", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif');
+check('font stack is the private Open Sans, then Open Sans and a real fallback',
+      CB.fontStack(tok()), '"cb Open Sans", "Open Sans", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif');
 check('button corners are 1px', (css().match(/--cb-btn-radius:[^;]*/) || [''])[0], '--cb-btn-radius: 1px');
 check('the corner radius token is untouched', (css().match(/--cb-radius:[^;]*/) || [''])[0], '--cb-radius: 14px');
 
-// --- Inter has to actually arrive, not just be named ---------------------
-check('Inter is the webfont in use, not merely hoped for', CB.fontImports(tok()).join('|'), INTER);
-check('the weights cover what the components ask for (500-800)', /wght@400\.\.800/.test(INTER), true);
+// --- Open Sans has to actually arrive, not just be named -----------------
+check('Open Sans is the webfont in use, not merely hoped for', CB.fontImports(tok()).join('|'), OPEN);
+check('it has every weight the components ask for, and a light', CB.fontWeights(tok(), 'b').join(), '300,400,500,600,700,800');
 
 // --- ...and arrive for the blocks alone ----------------------------------
 /* A font's family name belongs to the whole document. Importing Google's
@@ -65,12 +66,13 @@ var faceFamilies = function (c) {
 };
 check('the export has no @import, which would hand the family to the host page',
       /@import/.test(css()), false);
-check('Inter is declared for every script Google serves it in', faceFamilies(css()).length, 7);
+check('Open Sans is declared upright for seven scripts, and in italic for Latin', (css().match(/@font-face\s*\{[^}]*\}/g) || [])
+      .map(function (r) { return /font-style:\s*italic/.test(r) ? 'i' : 'u'; }).join(''), 'uuuuuuuii');
 check('every face is under the private name',
-      faceFamilies(css()).every(function (f) { return f === 'cb Inter'; }), true);
+      faceFamilies(css()).every(function (f) { return f === 'cb Open Sans'; }), true);
 check('and every file is Google’s own, over https',
       (css().match(/@font-face\s*\{[^}]*\}/g) || []).every(function (r) {
-        return /src: url\("https:\/\/fonts\.gstatic\.com\/s\/inter\/v\d+\/[\w-]+\.woff2"\) format\("woff2"\);/.test(r);
+        return /src: url\("https:\/\/fonts\.gstatic\.com\/s\/opensans\/v\d+\/[\w-]+\.woff2"\) format\("woff2"\);/.test(r);
       }), true);
 check('the faces come before every block rule', css().indexOf('@font-face') < css().indexOf('.cb-'), true);
 
@@ -79,13 +81,15 @@ check('System UI imports nothing', CB.fontImports(tok({ font: 'system' })).lengt
 check('grotesk is the local-only twin, still no import',
       CB.fontImports(tok({ font: 'grotesk' })).length, 0);
 check('grotesk names the same family, without the private copy',
-      CB.fontStack(tok({ font: 'grotesk' })), CB.fontStack(tok()).replace('"cb Inter", ', ''));
+      CB.fontStack(tok({ font: 'grotesk' })), CB.fontStack(tok({ font: 'inter' })).replace('"cb Inter", ', ''));
 check('and declares no font', /@font-face/.test(css({ font: 'grotesk' })), false);
 
 // --- a custom import -----------------------------------------------------
 var custom = 'https://fonts.googleapis.com/css2?family=Fraunces&display=swap';
-check('a custom import is used alongside the built-in',
-      CB.fontImports(tok({ fontImport: custom })).join('|'), INTER + '|' + custom);
+check('an address left over from an earlier choice is not loaded',
+      CB.fontImports(tok({ fontImport: custom })).join('|'), OPEN);
+check('one set for the headings is loaded alongside the body font',
+      CB.fontImports(tok({ hFont: 'import', fontImport: custom })).join('|'), OPEN + '|' + custom);
 check('a custom import is not used twice',
       CB.fontImports(tok({ font: 'import', fontImport: INTER })).join('|'), INTER);
 check('junk in the import field is ignored',
@@ -123,6 +127,46 @@ check('until its faces are read, the import falls back to @import, first in the 
       css({ font: 'import', fontImport: custom }).indexOf('@import url("' + custom + '")'), 0);
 check('and choosing it still switches the family',
       CB.fontStack(tok({ font: 'import', fontImport: custom })).indexOf('"Fraunces"'), 0);
+
+// --- a heading font of its own, and Google fonts by name -----------------
+var face = function (w, file, style, range) {
+  return { family: 'Lato', weight: String(w), style: style || 'normal', display: 'swap',
+           src: 'url("https://fonts.gstatic.com/s/lato/v24/' + file + '.woff2") format("woff2")', range: range || 'U+0000-00FF' };
+};
+var lato = CB.googleUrl('Lato');
+var LATO = [face(300, 'l'), face(400, 'r'), face(700, 'b'), face(900, 'k'), face(400, 'i', 'italic'), face(400, 'c', 'normal', 'U+0400-045F')];
+var headed = tok({ hFont: 'g:Lato', fontFaces: [{ url: lato, faces: LATO }] });
+var headedCss = CB.Export.parts([{ uid: 'u', type: 'card-grid', cls: 'cb-cg-h', props: CB.defaults(CB.get('card-grid')) }], headed, {}).css;
+check('with no heading font, no block mentions one', /--cb-h-font:/.test(css()), false);
+check('a heading font is written beside the body’s, both private',
+      /--cb-h-font: "cb Lato", "Lato"/.test(headedCss) + ' ' + /--cb-font: "cb Open Sans"/.test(headedCss), 'true true');
+check('both fonts are declared, and only the scripts this audience reads',
+      faceFamilies(headedCss).filter(function (f) { return f === 'cb Lato'; }).length, 5);
+check('the weights on offer are the ones the font has', CB.fontWeights(headed, 'h').join(), '300,400,700,900');
+check('and the body’s are still its own', CB.fontWeights(headed, 'b').join(), '300,400,500,600,700,800');
+check('a weight it lacks is shown as the one a browser would use',
+      [800, 600, 500, 200].map(function (w) { return CB.nearWeight(w, [300, 400, 700, 900]); }).join(), '900,700,400,300');
+var sameFile = CB.fontSources(tok({ font: 'google', fontName: 'Lato', fontFaces: [{ url: lato, faces: [400, 500, 600, 700].map(function (w) { return face(w, 'var'); }) }] })).faces;
+check('a variable font Google lists once per weight becomes one range', sameFile.length + ' ' + (sameFile[0] || {}).weight, '1 400 700');
+var absent = CB.fontSources(tok({ font: 'google', fontName: 'Archvo' }));
+check('a name with no font behind it is reported, never imported', absent.imports.length + ' ' + absent.missing.join(), '0 Archvo');
+check('and the text falls back to a real font', /Helvetica Neue/.test(CB.fontStack(tok({ font: 'google', fontName: 'Archvo' }))), true);
+check('a typed name cannot break out of the CSS',
+      /[<>;{}]/.test(CB.fontStack(tok({ font: 'google', fontName: 'A"; } </style><script>' }))), false);
+check('the body font typed as a heading font too is loaded once',
+      CB.fontImports(tok({ hFont: 'opensans' })).join('|'), OPEN);
+
+// --- a project saved before any of this ----------------------------------
+var was = CB.hydrateTokens({ brand: '#112233', scale: 110 });
+check('a project from when Inter was the default stays in Inter', was.font, 'inter');
+check('a new one starts in Open Sans', CB.hydrateTokens({}).font + ' ' + CB.hydrateTokens(null).font, 'opensans opensans');
+var folded = CB.hydrateTokens({ font: 'inter', hWeight: 600, eyebrowScale: 1.2, eyebrowWeight: 500 });
+check('its one heading weight becomes the weight of every heading style',
+      ['tHeroW', 'tTitleW', 'tSubW', 'tCardW', 'tNumW', 'hWeight'].map(function (k) { return folded[k]; }).join(), '600,600,600,600,600,0');
+check('and its eyebrow controls become the eyebrow style',
+      [folded.tLabel, folded.tLabelW, folded.eyebrowScale, folded.eyebrowWeight].join(), '14.4,500,1,0');
+check('opening it twice changes nothing more',
+      JSON.stringify(CB.hydrateTokens(folded)) === JSON.stringify(folded), true);
 
 /* Faces reach the export from a stylesheet someone named, by way of a saved
    project that could have come from anywhere. None of this may survive. */

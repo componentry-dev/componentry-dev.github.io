@@ -10,6 +10,28 @@
 
   /* ------------------------------------------------------------- tokens */
 
+  /* The fonts on the menu. Two ship with the builder; the 'g:' ones are Google
+     fonts read when chosen. Then the visitor's own, and the open-ended ones. */
+  var FONT_CHOICES = [
+    ['opensans', 'Open Sans'], ['inter', 'Inter']
+  ].concat(['Roboto', 'Lato', 'Montserrat', 'Poppins', 'Source Sans 3', 'Work Sans', 'Nunito Sans', 'Raleway', 'Barlow',
+    'Archivo', 'Roboto Condensed', 'Barlow Condensed', 'Oswald', 'Roboto Slab', 'Merriweather', 'Playfair Display'
+  ].map(function (n) { return ['g:' + n, n]; })).concat([
+    ['google', 'Another Google font, by name…'],
+    ['system', 'System font'], ['grotesk', 'Helvetica (Inter if installed)'], ['serif', 'Georgia'],
+    ['slab', 'Rockwell'], ['rounded', 'Trebuchet (Nunito if installed)'], ['mono', 'Monospace'],
+    ['import', 'A webfont address…'], ['custom', 'A font list…']
+  ]);
+
+  /* The tokens a set of text styles is kept in, for counting what changed. */
+  function typeKeys(roles) {
+    return roles.reduce(function (out, k) {
+      var r = CB.TYPE_ROLES.filter(function (x) { return x.k === k; })[0];
+      return out.concat(k === 'body' ? 'scale' : r.d || r.em ? r.t : [], r.d || r.em ? r.t + 'P' : [], r.w ? r.t + 'W' : []);
+    }, []);
+  }
+  var tokenView = null;
+
   var TOKEN_FIELDS = [
     { t: 'section', label: 'Brand' },
     { k: 'brand', t: 'color', label: 'Primary' },
@@ -56,46 +78,55 @@
     { k: 'subtle', t: 'color', label: 'Subtle fill', when: { scheme: ['light', 'swapDark', 'swapLight'] } },
     { k: 'border', t: 'color', label: 'Border', when: { scheme: ['light', 'swapDark', 'swapLight'] } },
     { k: 'deep', t: 'color', label: 'Dark tile fill', help: 'Stays dark in either scheme, so a "dark tone" tile does not invert when the scheme flips.' },
-    { t: 'section', label: 'Typography' },
+    { t: 'section', label: 'Fonts' },
     {
-      k: 'font', t: 'select', label: 'Font stack', options: [
-        ['inter', 'Inter (loaded from Google Fonts)'], ['system', 'System UI'],
-        ['import', 'The webfont imported below'],
-        ['grotesk', 'Inter if installed, else Helvetica'], ['serif', 'Serif'],
-        ['slab', 'Slab'], ['rounded', 'Rounded'], ['mono', 'Monospace'], ['custom', 'Custom…']
-      ],
-      help: 'Importing a webfont below does not switch to it on its own — pick it here too.'
+      k: 'font', t: 'select', label: 'Body font', options: FONT_CHOICES,
+      help: 'Everything except headings. The fonts are loaded from Google under a name only these blocks use, ' +
+            'so choosing one never changes the rest of the page.'
     },
-    { k: 'fontCustom', t: 'text', label: 'Custom font-family', ph: '"Söhne", Helvetica, sans-serif', when: { font: ['custom'] } },
     {
-      k: 'fontImport', t: 'url', label: 'Webfont @import URL', ph: 'https://fonts.googleapis.com/css2?family=…',
-      help: 'Paste a Google Fonts (or similar) URL, then set Font stack above to “The webfont imported below”. The family name is read from the URL.'
+      k: 'fontName', t: 'text', label: 'Google font name', ph: 'Archivo', when: { font: ['google'] },
+      note: function () { return fontNote('b'); },
+      help: 'Any family on fonts.google.com, spelled as it is there.'
     },
-    { k: 'scale', t: 'range', label: 'Body size', min: 85, max: 120, step: 1, unit: '%' },
+    { k: 'fontCustom', t: 'text', label: 'Body font list', ph: '"Söhne", Helvetica, sans-serif', when: { font: ['custom'] } },
+    {
+      k: 'hFont', t: 'select', label: 'Heading font', options: [['same', 'Same as the body']].concat(FONT_CHOICES),
+      help: 'Headings and large numbers.'
+    },
+    {
+      k: 'hFontName', t: 'text', label: 'Google font name for headings', ph: 'Archivo', when: { hFont: ['google'] },
+      note: function () { return fontNote('h'); },
+      help: 'Any family on fonts.google.com, spelled as it is there.'
+    },
+    { k: 'hFontCustom', t: 'text', label: 'Heading font list', ph: '"Söhne Breit", Helvetica, sans-serif', when: { hFont: ['custom'] } },
+    {
+      k: 'fontImport', t: 'url', label: 'Webfont address', ph: 'https://fonts.googleapis.com/css2?family=…',
+      when: [{ font: ['import', 'custom'] }, { hFont: ['import', 'custom'] }],
+      help: 'The stylesheet address from Google Fonts or a similar service. The family name is read from it; ' +
+            'a font list can name it too.'
+    },
+
+    { t: 'section', label: 'Heading styles' },
+    { t: 'type', k: '_headings', label: 'Heading styles', roles: ['hero', 'title', 'sub', 'card', 'num'], keys: typeKeys(['hero', 'title', 'sub', 'card', 'num']) },
+    {
+      k: 'hScale', t: 'range', label: 'Scale headings together', min: 0.7, max: 1.4, step: 0.05, unit: '\u00d7',
+      help: 'Multiplies every size above except Card heading, which goes with the body text. The boxes show the result.'
+    },
+    { k: 'hTrack', t: 'range', label: 'Heading letter spacing', min: -6, max: 10, step: 1, unit: '/100em' },
+    { k: 'hLeading', t: 'range', label: 'Heading line height', min: -20, max: 40, step: 5, unit: '/100' },
+
+    { t: 'section', label: 'Text styles' },
+    { t: 'type', k: '_text', label: 'Text styles', roles: ['lead', 'body', 'text', 'small', 'quote', 'label', 'strong'],
+      keys: typeKeys(['lead', 'body', 'text', 'small', 'quote', 'label', 'strong']) },
     { k: 'bodyTrack', t: 'range', label: 'Body letter spacing', min: -3, max: 12, step: 1, unit: '/100em' },
     {
       k: 'bodyLeading', t: 'range', label: 'Body line height', min: -30, max: 50, step: 5, unit: '/100',
       help: 'Nudges every component up or down from its own line height rather than replacing it.'
     },
-    { k: 'hScale', t: 'range', label: 'Heading size', min: 0.7, max: 1.4, step: 0.05, unit: '\u00d7' },
-    { k: 'hTrack', t: 'range', label: 'Heading letter spacing', min: -6, max: 10, step: 1, unit: '/100em' },
-    { k: 'hLeading', t: 'range', label: 'Heading line height', min: -20, max: 40, step: 5, unit: '/100' },
     {
-      k: 'hWeight', t: 'select', label: 'Heading weight', options: [
-        ['0', 'Per component'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semibold'],
-        ['700', 'Bold'], ['800', 'Extrabold'], ['900', 'Black']
-      ],
-      help: '\u201cPer component\u201d keeps the weight each block was designed with.'
-    },
-    {
-      k: 'eyebrowScale', t: 'range', label: 'Eyebrow size', min: 0.7, max: 1.5, step: 0.05, unit: '\u00d7',
+      k: 'eyebrowTrack', t: 'range', label: 'Eyebrow letter spacing', min: -6, max: 16, step: 1, unit: '/100em',
       help: 'The small uppercase line above a heading — “PERFORMANCE”, “NEW FOR 2026”.'
-    },
-    { k: 'eyebrowTrack', t: 'range', label: 'Eyebrow letter spacing', min: -6, max: 16, step: 1, unit: '/100em' },
-    {
-      k: 'eyebrowWeight', t: 'select', label: 'Eyebrow weight', options: [
-        ['0', 'Per component'], ['500', 'Medium'], ['600', 'Semibold'], ['700', 'Bold'], ['800', 'Extrabold']
-      ]
     },
     { t: 'section', label: 'Shape' },
     { k: 'radius', t: 'range', label: 'Corner radius', min: 0, max: 32, step: 1, unit: 'px' },
@@ -183,6 +214,13 @@
       state.selected = state.instances.length ? state.instances[state.instances.length - 1].uid : null;
     }
     lastPushed = snap;
+    /* The token panel edits the object it was drawn with, and this has just
+       replaced that object. Left as it was, the panel showed the old settings
+       and everything changed in it afterwards went nowhere. */
+    ensureFonts();
+    var panel = $('#tokens'), at = panel.scrollTop;
+    renderTokens();
+    panel.scrollTop = at;
     renderAll();
   }
 
@@ -249,7 +287,7 @@
       if (!data || !Array.isArray(data.instances)) return null;
       return {
         name: data.name || 'Untitled project',
-        tokens: Object.assign({}, CB.DEFAULT_TOKENS, data.tokens || {}),
+        tokens: CB.hydrateTokens(data.tokens),
         instances: CB.migrate(data.instances),
         selected: data.instances.length ? data.instances[0].uid : null
       };
@@ -652,7 +690,7 @@
     contrast.className = 'ctr';
     host.appendChild(contrast);
 
-    CB.Inspector.render(fieldHost, { props: TOKEN_FIELDS }, state.tokens, function () {
+    tokenView = CB.Inspector.render(fieldHost, { props: TOKEN_FIELDS }, state.tokens, function () {
       dirty = true;
       ensureFonts();
       pushHistoryDebounced();
@@ -676,36 +714,64 @@
 
   /* ------------------------------------------------------------ webfonts */
 
-  /* An imported webfont stylesheet is read once and its faces kept in the
-     tokens, so the export can declare them under a private name rather than
-     @import the stylesheet, which would hand the family to the whole host page
-     (CB.fontSources has the story). Until this answers, or if it cannot,
-     exports carry the @import and Preflight says the font is not contained. */
-  var fontReads = {};
+  /* A webfont's stylesheet is read once and its faces kept in the tokens, so
+     the export can declare them under a private name rather than @import the
+     stylesheet, which would hand the family to the whole host page
+     (CB.fontSources has the story). Until this answers, or if it cannot, a
+     pasted address stays on @import and Preflight says it is not contained; a
+     font chosen by name shows its fallback and the panel says why.
+
+     Names are read a moment after the typing stops, and an answer is kept for
+     the session, so going back to a font is instant and a misspelling is asked
+     about once. */
+  var fontReads = {};     // address -> 'reading' | 'missing' | faces
+  var fontTimer;
 
   function ensureFonts() {
     var t = state.tokens;
-    var url = String(t.fontImport || '').trim();
-    if (!/^https?:\/\//i.test(url) || url === CB.FONT_IMPORTS.inter) {
-      if (t.fontFaces) delete t.fontFaces;
-      return;
-    }
-    if ((t.fontFaces && t.fontFaces.url === url) || fontReads[url]) return;
-    fontReads[url] = fetch(url, { credentials: 'omit' }).then(function (r) {
+    var urls = CB.fontImports(t).filter(function (u) { return !CB.BUILT_IN_FACES[u]; });
+    if (!urls.length) { delete t.fontFaces; return; }
+    t.fontFaces = urls.map(function (u) {
+      var faces = CB.readFaces(t, u) || (Array.isArray(fontReads[u]) ? fontReads[u] : null);
+      return faces ? { url: u, faces: faces } : null;
+    }).filter(Boolean);
+    var wanted = urls.filter(function (u) { return !CB.readFaces(t, u) && !fontReads[u]; });
+    clearTimeout(fontTimer);
+    if (wanted.length) fontTimer = setTimeout(function () { wanted.forEach(readFont); }, 450);
+  }
+
+  function readFont(url) {
+    if (fontReads[url]) return;
+    fontReads[url] = 'reading';
+    if (tokenView) tokenView.repaint();
+    fetch(url, { credentials: 'omit' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.text();
     }).then(function (text) {
       var faces = CB.parseFontFaces(text);
       if (!faces.length) throw new Error('no @font-face rules');
-      // The address may have changed while this was on its way.
-      if (String(state.tokens.fontImport || '').trim() !== url) return;
-      state.tokens.fontFaces = { url: url, faces: faces };
+      fontReads[url] = faces;
       dirty = true;
+    }).catch(function () { fontReads[url] = 'missing'; }).then(function () {
+      // The choice may have moved on while this was on its way; the faces are
+      // only taken up if the project still asks for them.
+      ensureFonts();
       refreshPreview();
+      if (tokenView) tokenView.repaint();
       if (lastPreflightInsts) renderPreflight(lastPreflightInsts);
-    }).catch(function () { /* stays on @import; Preflight reports it */ }).then(function () {
-      delete fontReads[url];
     });
+  }
+
+  function fontNote(which) {
+    var pick = CB.fontPick(state.tokens, which);
+    if (!pick.name) return '';
+    if (CB.readFaces(state.tokens, pick.url)) {
+      var w = CB.fontWeights(state.tokens, which) || [];
+      return pick.name + ' is loaded, with ' + w.length + (w.length === 1 ? ' weight.' : ' weights.');
+    }
+    return fontReads[pick.url] === 'missing'
+      ? 'Google Fonts has no “' + pick.name + '”, or could not be reached. Check the spelling.'
+      : 'Looking for “' + pick.name + '”…';
   }
 
   /* ---------------------------------------------------------- preview */
@@ -1200,7 +1266,7 @@
 
     pushHistory();
     state.name = data.name || label || 'Imported project';
-    state.tokens = Object.assign({}, CB.DEFAULT_TOKENS, data.tokens || {});
+    state.tokens = CB.hydrateTokens(data.tokens);
     state.instances = data.instances.filter(function (i) { return CB.get(i.type); });
     state.selected = state.instances.length ? state.instances[0].uid : null;
     renderAll();

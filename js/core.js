@@ -383,6 +383,7 @@ window.CB = (function () {
   /* --------------------------------------------------------- design tokens */
 
   var FONT_STACKS = {
+    opensans: '"Open Sans", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif',
     system: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
     inter: '"Inter", "Helvetica Neue", Helvetica, Arial, sans-serif',
     grotesk: '"Inter", "Helvetica Neue", Helvetica, Arial, sans-serif',
@@ -397,9 +398,11 @@ window.CB = (function () {
      between `inter` and `grotesk`, whose identical stack only resolves to Inter
      if the visitor happens to have it installed already.
 
-     400..800 is a variable range covering every weight the components ask for,
-     500 through 800, so no browser has to synthesise a fake bold. */
+     The ranges are variable ones covering every weight the components ask for,
+     500 through 800, so no browser has to synthesise a fake bold. Open Sans
+     also brings its true italic, for the italics an Article can carry. */
   var FONT_IMPORTS = {
+    opensans: 'https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap',
     inter: 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap'
   };
 
@@ -437,6 +440,79 @@ window.CB = (function () {
     return { family: 'Inter', style: 'normal', weight: '400 800', display: 'swap',
              src: 'url("https://fonts.gstatic.com/s/inter/v20/' + f[0] + '.woff2") format("woff2")', range: f[1] };
   });
+
+  /* Open Sans, the default, read the same way on 15 December 2026 (v44): the
+     upright for the same seven scripts as Inter, whose ranges are identical,
+     and the italic for Latin only. Google also serves Hebrew, maths and symbol
+     files; those are left out, so an arrow or a tick comes from the visitor's
+     own fonts, as it always has, rather than from a download of its own. */
+  var OPEN_SANS_FACES = [
+    ['vYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSKmu1aB', 0], ['vYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSumu1aB', 1],
+    ['vYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSOmu1aB', 2], ['vYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSymu1aB', 3],
+    ['vYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSCmu1aB', 4], ['vYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTSGmu1aB', 5],
+    ['vYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTS-muw', 6],
+    ['tYaGs126MiZpBA-UFUIcVXSCEkx2cmqvXlWqWt06F15M', 5, 1], ['tYaGs126MiZpBA-UFUIcVXSCEkx2cmqvXlWqWuU6F', 6, 1]
+  ].map(function (f) {
+    return { family: 'Open Sans', style: f[2] ? 'italic' : 'normal', weight: '300 800', display: 'swap',
+             src: 'url("https://fonts.gstatic.com/s/opensans/v44/mem' + f[0] + '.woff2") format("woff2")',
+             range: INTER_FACES[f[1]].range };
+  });
+
+  /* Faces that ship with the builder, by the address they were read from. */
+  var BUILT_IN_FACES = {};
+  BUILT_IN_FACES[FONT_IMPORTS.inter] = INTER_FACES;
+  BUILT_IN_FACES[FONT_IMPORTS.opensans] = OPEN_SANS_FACES;
+
+  /* Any other Google font, by name. This is Google's older address, which
+     takes a list of weights and answers with the ones the family has; the
+     newer one refuses the whole request over a single weight that is missing,
+     so it can only be used for a font already known. */
+  function googleUrl(name) {
+    return 'https://fonts.googleapis.com/css?family=' + encodeURIComponent(name).replace(/%20/g, '+') +
+      ':300,400,500,600,700,800,900,400italic,700italic&display=swap';
+  }
+  var GOOGLE_SERIF = /^(merriweather|playfair|lora|roboto slab|source serif|libre baskerville|eb garamond|bitter|crimson|noto serif|pt serif|zilla slab|arvo|fraunces|domine|cormorant)/i;
+
+  /* Which font one of the two choices names: the body's, or the headings'.
+     'g:Lato' is a Google font from the menu, 'google' one typed by name. */
+  function fontPick(t, which) {
+    var head = which === 'h';
+    var key = String((head ? t.hFont : t.font) || (head ? 'same' : 'opensans'));
+    if (head && key === 'same') return fontPick(t, 'b');
+    var name = key.indexOf('g:') === 0 ? key.slice(2)
+      : key === 'google' ? String((head ? t.hFontName : t.fontName) || '').replace(/["'\\<>;{}]/g, '').replace(/\s+/g, ' ').trim() : '';
+    var stack, url = '';
+    if (name) {
+      stack = '"' + name + '", ' + (GOOGLE_SERIF.test(name) ? FONT_STACKS.serif : '"Helvetica Neue", Helvetica, Arial, sans-serif');
+      url = googleUrl(name);
+    } else if (key === 'import' || key === 'custom') {
+      var typed = String(t.fontImport || '').trim();
+      if (/^https?:\/\//i.test(typed)) url = typed;
+      var fam = key === 'import' ? familyFromImport(typed) : '';
+      stack = fam ? '"' + fam + '", ' + FONT_STACKS.system
+        : (key === 'custom' && (head ? t.hFontCustom : t.fontCustom)) || FONT_STACKS.system;
+    } else {
+      stack = FONT_STACKS[key] || FONT_STACKS.system;
+      url = FONT_IMPORTS[key] || '';
+    }
+    return { key: key, name: name, stack: stack, url: url };
+  }
+
+  /* Google lists a family once per weight, script and style. A variable font
+     repeats one file for every weight, so those fold into a range; a page for
+     this audience needs Latin only, and the italic in the two weights text
+     uses. Poppins goes from 27 rules to 18, Roboto from 81 to 4. */
+  function slimFaces(faces) {
+    var latin = (faces || []).filter(function (f) { return !f.range || /U\+0000-00FF|U\+0100-/i.test(f.range); });
+    var out = [];
+    (latin.length ? latin : faces || []).forEach(function (f) {
+      var twin = out.filter(function (o) { return o.src === f.src && o.style === f.style && o.range === f.range; })[0];
+      if (!twin) { out.push(Object.assign({}, f)); return; }
+      var w = (twin.weight + ' ' + f.weight).split(/\s+/).map(Number).filter(Boolean);
+      twin.weight = Math.min.apply(null, w) + ' ' + Math.max.apply(null, w);
+    });
+    return out;
+  }
 
   /* One @font-face rule, reduced to the descriptors a font needs and checked
      value by value. Faces arrive from a stylesheet someone pasted the address
@@ -531,8 +607,13 @@ window.CB = (function () {
     /* Headings follow the body colour until this is turned on. */
     hColorOn: false,
     hColor: '#141210',
-    font: 'inter',
+    font: 'opensans',
+    fontName: '',      // a Google font typed by name, when font is 'google'
+    fontCustom: '',
     fontImport: '',
+    hFont: 'same',     // headings and large numbers; 'same' follows the body
+    hFontName: '',
+    hFontCustom: '',
     radius: 14,
     maxWidth: 1140,
     scale: 100,
@@ -570,7 +651,186 @@ window.CB = (function () {
     eyebrowScale: 1,  // small uppercase labels
     eyebrowTrack: 0,
     eyebrowWeight: 0
+
+    /* The text styles (TYPE_ROLES, below) add three settings each: a size, a
+       phone size and a weight, every one 0 until someone sets it. */
   };
+
+  /* The kinds of text in the library. Every size in every block is one of
+     these, so a role is the answer to "which text is that?": naming them is
+     what lets one be set without the other ten moving.
+
+     `d` and `p` are the desktop and phone sizes a role ships at and `at` the
+     window width it reaches the first at; `em` is a size that follows the
+     body text instead. `w` is the weight, where the role has one. `on` says
+     what else multiplies it: h for the all-headings scale, e for the eyebrow
+     one. Blocks read a role as var(--cb-t-hero, <the shipped size>), and the
+     variable is only written once a size is set, so an untouched project
+     exports the same sizes it always did. */
+  var TYPE_ROLES = [
+    { k: 'hero', t: 'tHero', label: 'Hero headline', where: 'Banners, sliders', d: 60, p: 32, at: 1000, w: 800, on: 'h', font: 'h' },
+    { k: 'title', t: 'tTitle', label: 'Section heading', where: 'Top of each block', d: 38, p: 26, at: 1055.56, w: 800, on: 'h', font: 'h' },
+    { k: 'sub', t: 'tSub', label: 'Subheading', where: 'Stories, steps, tabs', d: 28, p: 20, at: 1076.92, w: 700, on: 'h', font: 'h' },
+    { k: 'card', t: 'tCard', label: 'Card heading', where: 'Cards, questions', em: 1.12, w: 700, font: 'h' },
+    { k: 'num', t: 'tNum', label: 'Large numbers', where: 'Stats, prices', d: 46, p: 30, at: 920, w: 800, on: 'h', font: 'h' },
+    { k: 'lead', t: 'tLead', label: 'Introduction', where: 'Under a headline', d: 19, p: 16, at: 863.64, body: true, w: 400, font: 'b' },
+    { k: 'body', t: 'tBody', label: 'Body text', where: 'Articles, lists', em: 1, w: 400, font: 'b' },
+    { k: 'text', t: 'tText', label: 'Card text', where: 'Descriptions', em: 0.92, font: 'b' },
+    { k: 'small', t: 'tSmall', label: 'Small print', where: 'Dates, captions', em: 0.85, font: 'b' },
+    { k: 'quote', t: 'tQuote', label: 'Quotes', where: 'Testimonials', d: 28, p: 20, at: 1076.92, body: true, w: 500, font: 'b' },
+    { k: 'label', t: 'tLabel', label: 'Eyebrow', where: 'Above a headline', em: 0.75, w: 700, on: 'e', font: 'b' },
+    { k: 'strong', t: 'tStrong', label: 'Links and names', where: 'Tabs, people', w: 'mixed', font: 'b' }
+  ];
+  TYPE_ROLES.forEach(function (r) {
+    if (r.d || r.em) { if (r.k !== 'body') DEFAULT_TOKENS[r.t] = 0; DEFAULT_TOKENS[r.t + 'P'] = 0; }
+    if (r.w) DEFAULT_TOKENS[r.t + 'W'] = 0;
+  });
+  function typeRole(k) { return TYPE_ROLES.filter(function (r) { return r.k === k; })[0]; }
+
+  /* Body text keeps its size in `scale`, a percentage of 16px, where it has
+     always been. */
+  function bodyScale(t) { return num(t.scale, 100) / 100; }
+  function typeMult(r, t) { return r.on === 'h' ? num(t.hScale, 1) : r.on === 'e' ? num(t.eyebrowScale, 1) : 1; }
+  function tidy(n, places) { return +n.toFixed(places == null ? 3 : places); }
+
+  /* What one role comes to, in the pixels a visitor gets: d on a desktop, p on
+     a phone, w the weight, and beside each the value it has when not set. */
+  function typeStyle(t, k) {
+    var r = typeRole(k), m = typeMult(r, t), bs = bodyScale(t);
+    var bodyP = num(t.tBodyP, 0) || 16 * bs;
+    var out = { role: r };
+    if (r.d || r.em) {
+      var dd = r.em ? 16 * bs * r.em : r.d * (r.body ? bs : 1);
+      var dp = r.em ? bodyP * r.em : r.p * (r.body ? bs : 1);
+      var set = r.k === 'body' ? (bs !== 1 ? 16 * bs : 0) : num(t[r.t], 0);
+      if (r.k === 'body') { dd = 16; dp = 16; }
+      out.dSet = set > 0;
+      out.d = set > 0 ? set : dd;
+      out.dd = dd * m;
+      /* Left alone, the phone size keeps the proportion it ships with. */
+      dp = dp * out.d / dd;
+      var setP = num(t[r.t + 'P'], 0);
+      out.pSet = setP > 0;
+      out.p = (setP > 0 ? setP : dp) * m;
+      out.dp = dp * m;
+      out.d *= m;
+    }
+    if (r.w) {
+      var w = num(t[r.t + 'W'], 0);
+      out.wSet = w > 0;
+      out.dw = (r.font === 'h' && num(t.hWeight, 0)) || (k === 'label' && num(t.eyebrowWeight, 0)) || r.w;
+      out.w = w || out.dw;
+    }
+    return out;
+  }
+
+  /* Sets one part of a role from what a person typed, in visitor's pixels.
+     0 puts it back to following the design. */
+  function setType(t, k, part, value) {
+    var r = typeRole(k), v = num(value, 0);
+    if (part === 'w') { t[r.t + 'W'] = v; return; }
+    if (v > 0) v = clamp(v, 8, 200);
+    if (k === 'body' && part === 'd') { t.scale = v > 0 ? tidy(v / 16 * 100, 4) : 100; return; }
+    t[r.t + (part === 'p' ? 'P' : '')] = v > 0 ? tidy(v / typeMult(r, t), 6) : 0;
+  }
+
+  /* A size that is p pixels on a phone and d on a desktop, moving evenly with
+     the window in between. `free` is a phone size somebody chose, so it holds
+     to 390px exactly; otherwise the shipped proportion is kept, and with it
+     the shape of the shipped clamp(). */
+  function fluid(p, d, at, free) {
+    if (Math.abs(p - d) < 0.05) return tidy(d, 4) + 'px';
+    if (!free) return 'clamp(' + tidy(p, 4) + 'px, ' + tidy(d / at * 100) + 'vw, ' + tidy(d, 4) + 'px)';
+    var b = (d - p) / (at - 390);
+    return 'clamp(' + tidy(Math.min(p, d), 4) + 'px, ' + tidy(p - b * 390, 5) + 'px ' + (b < 0 ? '- ' : '+ ') +
+      tidy(Math.abs(b) * 100, 6) + 'vw, ' + tidy(Math.max(p, d), 4) + 'px)';
+  }
+
+  /* The declarations for every role that has been set, and nothing for the
+     rest. Text sizes are written through the body scale so a block's own Body
+     size still reaches them; dividing by the project's leaves the number
+     exactly as typed everywhere else. */
+  function typeVars(t) {
+    var out = [], bs = bodyScale(t);
+    TYPE_ROLES.forEach(function (r) {
+      var st = typeStyle(t, r.k), m = typeMult(r, t);
+      if ((st.dSet || st.pSet) && r.k !== 'body') {
+        var d = st.d / m, p = st.p / m;
+        if (r.em || r.body) {
+          out.push('--cb-t-' + r.k + ': calc(' + fluid(p / bs, d / bs, r.at || 1000, st.pSet) + ' * var(--cb-body-scale, 1));');
+        } else {
+          out.push('--cb-t-' + r.k + ': ' + fluid(p, d, r.at, st.pSet) + ';');
+        }
+        /* Columns of an Article size these two to the column, in proportion. */
+        if (r.k === 'sub') out.push('--cb-k-sub: ' + tidy(d / r.d) + ';');
+        if (r.k === 'quote') out.push('--cb-k-quote: ' + tidy(d / bs / r.d) + ';');
+      }
+      if (r.w && (st.wSet || st.dw !== r.w)) out.push('--cb-w-' + r.k + ': ' + st.w + ';');
+    });
+    if (String(t.hFont || 'same') !== 'same') out.push('--cb-h-font: ' + fontStack(t, 'h') + ';');
+    return out.join('\n        ');
+  }
+  function bodySize(t, mult) {
+    var st = typeStyle(t, 'body');
+    var size = st.pSet ? fluid(st.p, st.d, 1000, true) : st.d.toFixed(2) + 'px';
+    return mult && mult !== 1 ? (st.pSet ? 'calc(' + size + ' * ' + mult + ')' : (st.d * mult).toFixed(2) + 'px') : size;
+  }
+
+  /* The weights a font actually has, so the panel never offers one that would
+     come out as another. Null when there is no telling: a system font, or a
+     name somebody typed. */
+  function fontWeights(t, which) {
+    var pick = fontPick(t, which), fams = {}, have = {};
+    fontSources(t).faces.forEach(function (f) {
+      if (f.style !== 'normal') return;
+      (fams[f.family.toLowerCase()] = fams[f.family.toLowerCase()] || []).push(f.weight);
+    });
+    var name = pick.stack.split(',')[0].trim().replace(/^(['"])(.*)\1$/, '$2').toLowerCase();
+    if (!fams[name]) return null;
+    fams[name].forEach(function (w) {
+      var r = w.replace(/normal/, '400').replace(/bold/, '700').split(/\s+/).map(Number);
+      for (var i = 100; i <= 900; i += 100) if (i >= r[0] && i <= (r[1] || r[0])) have[i] = 1;
+    });
+    return Object.keys(have).map(Number).sort(function (a, b) { return a - b; });
+  }
+  /* The weight a browser draws when asked for one the font lacks: heavier
+     first from 600 up, lighter first below 400, and 400 and 500 try each
+     other. */
+  function nearWeight(want, have) {
+    if (!have || !have.length || have.indexOf(want) >= 0) return want;
+    var up = have.filter(function (w) { return w > want; }), down = have.filter(function (w) { return w < want; }).reverse();
+    if (want >= 400 && want <= 500) {
+      var mid = up.filter(function (w) { return w <= 500; });
+      return mid.length ? mid[0] : down.length ? down[0] : up[0];
+    }
+    return want < 400 ? (down.length ? down[0] : up[0]) : (up.length ? up[0] : down[0]);
+  }
+
+  /* A saved project's settings over today's defaults. What it left out, it
+     left out under the defaults of its own day, so a project from when Inter
+     was the font stays in Inter. The single weight that used to cover every
+     heading, and the eyebrow's own controls, become the text styles that
+     replaced them. */
+  function hydrateTokens(saved) {
+    var t = Object.assign({}, DEFAULT_TOKENS, saved || {});
+    if (!saved || !Object.keys(saved).length) return t;
+    if (!('font' in saved)) t.font = 'inter';
+    var hw = num(t.hWeight, 0);
+    if (hw) {
+      TYPE_ROLES.forEach(function (r) { if (r.font === 'h' && !num(t[r.t + 'W'], 0)) t[r.t + 'W'] = hw; });
+      t.hWeight = 0;
+    }
+    if (num(t.eyebrowWeight, 0)) {
+      if (!num(t.tLabelW, 0)) t.tLabelW = num(t.eyebrowWeight, 0);
+      t.eyebrowWeight = 0;
+    }
+    if (num(t.eyebrowScale, 1) !== 1) {
+      var st = typeStyle(t, 'label');
+      t.tLabel = tidy(st.d); if (st.pSet) t.tLabelP = tidy(st.p);
+      t.eyebrowScale = 1;
+    }
+    return t;
+  }
 
   var BTN_SIZES = {
     sm: { py: '.58em', px: '1.1em', fs: '.92em' },
@@ -588,17 +848,8 @@ window.CB = (function () {
     catch (e) { return m[1].replace(/\+/g, ' ').trim(); }
   }
 
-  function fontStack(t) {
-    var stack;
-    if (t.font === 'import') {
-      var fam = familyFromImport(t.fontImport);
-      stack = fam ? '"' + fam + '", ' + FONT_STACKS.system : FONT_STACKS.system;
-    } else if (t.font === 'custom') {
-      stack = t.fontCustom || FONT_STACKS.system;
-    } else {
-      stack = FONT_STACKS[t.font] || FONT_STACKS.system;
-    }
-    return privateStack(stack, fontSources(t).faces);
+  function fontStack(t, which) {
+    return privateStack(fontPick(t, which || 'b').stack, fontSources(t).faces);
   }
 
   /* Wherever the stack names a family this export declares, ask for the
@@ -618,32 +869,50 @@ window.CB = (function () {
     }).join(', ');
   }
 
-  /* Every webfont stylesheet a project uses, in order. A custom import is still
-     used when one is set but not selected: a custom stack can name it, and the
-     field's help text has always said so. */
+  /* Every webfont stylesheet a project uses, the body's first. The address
+     field only counts while a font is set to use it, by choosing it or by
+     typing a stack that could name it: left over from an earlier choice, it
+     would have every visitor download a font nothing on the page is set in. */
   function fontImports(t) {
     var out = [];
-    if (FONT_IMPORTS[t.font]) out.push(FONT_IMPORTS[t.font]);
-    var custom = String(t.fontImport || '').trim();
-    if (/^https?:\/\//i.test(custom) && out.indexOf(custom) < 0) out.push(custom);
+    ['b', 'h'].forEach(function (which) {
+      var u = fontPick(t, which).url;
+      if (u && out.indexOf(u) < 0) out.push(u);
+    });
     return out;
+  }
+
+  /* The faces the app has read from a stylesheet. Kept as a list of
+     { url, faces }; a single one is how projects from before there were two
+     fonts saved it. */
+  function readFaces(t, url) {
+    var kept = Array.isArray(t.fontFaces) ? t.fontFaces : t.fontFaces ? [t.fontFaces] : [];
+    var hit = kept.filter(function (k) { return k && k.url === url && Array.isArray(k.faces); })[0];
+    return hit ? hit.faces : null;
   }
 
   /* What those stylesheets become in an export: @font-face rules under private
      names wherever the faces are known, and a plain @import only for one the
-     builder could not read. Inter's faces ship with the builder; an imported
-     stylesheet is read by the app when its address is entered, and kept in the
-     tokens as fontFaces, together with the address it came from, so a changed
-     address is never answered with the old font. */
+     builder could not read. The two built-in fonts ship with the builder;
+     anything else is read by the app when it is chosen, and kept in the tokens
+     as fontFaces, together with the address it came from, so a changed address
+     is never answered with the old font.
+
+     A font chosen by name is the exception: with no faces it is listed as
+     missing rather than imported, since the likeliest reason is that Google
+     has no font by that name. */
   function fontSources(t) {
-    var faces = [], imports = [];
+    var faces = [], imports = [], missing = [];
+    var byName = {};
+    ['b', 'h'].forEach(function (w) { var p = fontPick(t, w); if (p.name) byName[p.url] = p.name; });
     fontImports(t).forEach(function (u) {
-      var got = u === FONT_IMPORTS.inter ? INTER_FACES
-        : (t.fontFaces && t.fontFaces.url === u && Array.isArray(t.fontFaces.faces) ? t.fontFaces.faces : null);
-      got = (got || []).map(cleanFace).filter(Boolean);
-      if (got.length) faces = faces.concat(got); else imports.push(u);
+      var got = (BUILT_IN_FACES[u] || readFaces(t, u) || []).map(cleanFace).filter(Boolean);
+      if (byName[u]) got = slimFaces(got);
+      if (got.length) faces = faces.concat(got);
+      else if (byName[u]) missing.push(byName[u]);
+      else imports.push(u);
     });
-    return { faces: faces, imports: imports };
+    return { faces: faces, imports: imports, missing: missing };
   }
 
   function fontFaceCss(t) { return fontSources(t).faces.map(faceCss).join('\n'); }
@@ -701,7 +970,7 @@ window.CB = (function () {
         --cb-radius: ${num(t.radius, 14)}px;
         --cb-max: ${num(t.maxWidth, 1140)}px;
         --cb-font: ${fontStack(t)};
-        --cb-fs: ${(num(t.scale, 100) / 100 * 16).toFixed(2)}px;
+        --cb-fs: ${bodySize(t)};
 
         --cb-btn-radius: ${t.btnPill ? '999px' : num(t.btnRadius, 10) + 'px'};
         --cb-btn-py: ${btnSize(t).py};
@@ -724,13 +993,12 @@ window.CB = (function () {
         --cb-h-leading: ${(num(t.hLeading, 0) / 100).toFixed(2)};
         /* Body px sizes follow the same slider that sets --cb-fs, so text that
            happens to be clamped in px scales with the em text around it. */
-        --cb-body-scale: ${(num(t.scale, 100) / 100).toFixed(3)};
+        --cb-body-scale: ${tidy(bodyScale(t), 6)};
         --cb-body-track: ${(num(t.bodyTrack, 0) / 100).toFixed(3)}em;
         --cb-body-leading: ${(num(t.bodyLeading, 0) / 100).toFixed(2)};
         --cb-eyebrow-scale: ${num(t.eyebrowScale, 1)};
         --cb-eyebrow-track: ${(num(t.eyebrowTrack, 0) / 100).toFixed(3)}em;
-        ${num(t.hWeight, 0) ? '--cb-h-weight: ' + num(t.hWeight, 0) + ';' : ''}
-        ${num(t.eyebrowWeight, 0) ? '--cb-eyebrow-weight: ' + num(t.eyebrowWeight, 0) + ';' : ''}
+        ${typeVars(t)}
       }`);
   }
 
@@ -743,6 +1011,7 @@ window.CB = (function () {
         box-sizing: border-box;
         font-family: var(--cb-font);
         font-size: var(--cb-fs);
+        font-weight: var(--cb-w-body, 400);
         line-height: calc(1.6 + var(--cb-body-leading, 0));
         letter-spacing: var(--cb-body-track, 0em);
         color: var(--cb-ink);
@@ -817,6 +1086,12 @@ window.CB = (function () {
          heading colour must not put dark text on a dark band. */
       ${s} h1, ${s} h2, ${s} h3, ${s} h4, ${s} h5, ${s} h6 {
         color: var(--cb-h-color, inherit);
+        font-family: var(--cb-h-font, inherit);
+      }
+      /* Weight goes back to the block too, so a theme that sets its paragraphs
+         light cannot thin these. Not on strong, whose weight is its meaning. */
+      ${s} p, ${s} li, ${s} span, ${s} blockquote, ${s} figcaption, ${s} em, ${s} small, ${s} cite {
+        font-weight: inherit;
       }
       ${s} ul, ${s} ol { margin: 0; padding: 0; list-style: none; }
       ${s} img, ${s} video, ${s} svg, ${s} iframe { display: block; max-width: 100%; }
@@ -953,6 +1228,13 @@ window.CB = (function () {
       k: '_hScale', t: 'range', label: 'Heading size', min: 0.6, max: 1.6, step: 0.05,
       unit: '\u00d7', value: 1,
       help: 'Multiplies the project heading size for this block only. 1\u00d7 leaves it alone.'
+    },
+    {
+      k: '_hWeight', t: 'select', label: 'Heading weight', value: '0',
+      options: [['0', 'Follow the project'], ['300', 'Light'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semibold'],
+        ['700', 'Bold'], ['800', 'Extrabold'], ['900', 'Black']],
+      help: 'Every heading in this block, whatever the text styles under Design tokens say. A font without the ' +
+            'weight shows its nearest one.'
     },
     {
       k: '_hTrack', t: 'range', label: 'Heading letter spacing', min: -6, max: 10, step: 1,
@@ -1371,9 +1653,11 @@ window.CB = (function () {
     if (hs !== 1) typ.push('--cb-h-scale: ' + (num(tokens.hScale, 1) * hs).toFixed(3));
     if (ht) typ.push('--cb-h-track: ' + ((num(tokens.hTrack, 0) + ht) / 100).toFixed(3) + 'em');
     if (bs !== 1) {
-      typ.push('--cb-fs: ' + (num(tokens.scale, 100) / 100 * 16 * bs).toFixed(2) + 'px');
-      typ.push('--cb-body-scale: ' + (num(tokens.scale, 100) / 100 * bs).toFixed(3));
+      typ.push('--cb-fs: ' + bodySize(tokens, bs));
+      typ.push('--cb-body-scale: ' + tidy(bodyScale(tokens) * bs, 6));
     }
+    var hw = num(p._hWeight, 0);
+    if (hw) TYPE_ROLES.forEach(function (r) { if (r.font === 'h') typ.push('--cb-w-' + r.k + ': ' + hw); });
     if (typ.length) out.push(sel + ' { ' + typ.join('; ') + '; }');
 
 
@@ -1438,7 +1722,7 @@ window.CB = (function () {
                     DEFAULT_TOKENS, { omitBase: true }).css;
       } catch (e) { css = ''; }
       if (css) {
-        use = { h: css.indexOf('--cb-h-') >= 0 };
+        use = { h: /--cb-(h-|w-(hero|title|sub|card|num))/.test(css) };
       }
     }
     tokenUseCache.set(id, use);
@@ -1450,7 +1734,7 @@ window.CB = (function () {
     if (!def) return [];
     if (tokenUse(def.id).h) return def.props || [];
     return (def.props || []).filter(function (f) {
-      return f.k !== '_hScale' && f.k !== '_hTrack';
+      return f.k !== '_hScale' && f.k !== '_hTrack' && f.k !== '_hWeight';
     });
   }
 
@@ -1588,6 +1872,9 @@ window.CB = (function () {
     fontImports: fontImports,
     familyFromImport: familyFromImport,
     FONT_IMPORTS: FONT_IMPORTS, PRIVATE_FONT: PRIVATE_FONT,
+    BUILT_IN_FACES: BUILT_IN_FACES, googleUrl: googleUrl, fontPick: fontPick, readFaces: readFaces,
+    fontWeights: fontWeights, nearWeight: nearWeight,
+    TYPE_ROLES: TYPE_ROLES, typeStyle: typeStyle, setType: setType, hydrateTokens: hydrateTokens,
     fontSources: fontSources, fontFaceCss: fontFaceCss, parseFontFaces: parseFontFaces
   };
 })();

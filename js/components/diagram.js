@@ -222,7 +222,7 @@ ${c.indent(panels, 16)}
       var css = `
         ${s}.cb-hs { background: ${c.bg(p)}; padding-block: ${c.num(p.pad, 80)}px; }
         ${s} .cb-hs__head { max-width: 640px; margin-bottom: 24px; }
-        ${s} .cb-hs__title { font-size: calc(clamp(26px, 3.6vw, 38px) * var(--cb-h-scale, 1)); font-weight: var(--cb-h-weight, 800); letter-spacing: calc(-.02em + var(--cb-h-track, 0em)); line-height: calc(1.15 + var(--cb-h-leading, 0)); }
+        ${s} .cb-hs__title { font-size: calc(var(--cb-t-title, clamp(26px, 3.6vw, 38px)) * var(--cb-h-scale, 1)); font-weight: var(--cb-w-title, 800); letter-spacing: calc(-.02em + var(--cb-h-track, 0em)); line-height: calc(1.15 + var(--cb-h-leading, 0)); }
         ${s} .cb-hs__sub { color: var(--cb-muted); margin-top: 10px; }
 
         ${s} .cb-hs__legend {
@@ -231,7 +231,7 @@ ${c.indent(panels, 16)}
         }
         ${s} .cb-hs__cat {
           display: inline-flex; align-items: center; gap: 8px;
-          font-size: .85em; font-weight: 600; ${p.filter ? 'cursor: pointer;' : ''}
+          font-size: var(--cb-t-small, .85em); font-weight: var(--cb-w-strong, 600); ${p.filter ? 'cursor: pointer;' : ''}
           padding: 5px 2px; ${p.filter ? 'transition: opacity .2s ease;' : ''}
         }
         ${p.filter ? `${s} .cb-hs__cat:has(.cb-hs__catBox:not(:checked)) { opacity: .4; }` : ''}
@@ -286,7 +286,7 @@ ${c.indent(panels, 16)}
              colour that does not flip — --cb-ink would turn light and vanish. */
           color: var(--cb-deep, #141210);
           border: 2px solid var(--cb-pc);
-          font-size: ${Math.round(c.num(p.pinSize, 28) * 0.44)}px; font-weight: 800; line-height: 1;
+          font-size: ${Math.round(c.num(p.pinSize, 28) * 0.44)}px; font-weight: var(--cb-w-strong, 800); line-height: 1;
           font-variant-numeric: tabular-nums;
           box-shadow: 0 2px 10px rgba(20,18,16,.35);
           scale: calc(1 / var(--cb-z));
@@ -320,7 +320,7 @@ ${c.indent(panels, 16)}
           font-size: 21px; line-height: 1; transition: all .2s ease;
         }
         ${s} .cb-hs__step:hover { background: var(--cb-brand); color: var(--cb-on-brand); border-color: var(--cb-brand-ink, var(--cb-brand)); }
-        ${s} .cb-hs__count { font-size: .85em; font-weight: 650; color: var(--cb-muted); font-variant-numeric: tabular-nums; min-width: 6ch; text-align: center; }
+        ${s} .cb-hs__count { font-size: var(--cb-t-small, .85em); font-weight: var(--cb-w-strong, 650); color: var(--cb-muted); font-variant-numeric: tabular-nums; min-width: 6ch; text-align: center; }
 
         ${s} .cb-hs__panel {
           ${p.detail === 'side' ? 'position: sticky; top: 24px;' : ''}
@@ -343,16 +343,16 @@ ${c.indent(panels, 16)}
         ${s} .cb-hs__dMedia img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
         ${s} .cb-hs__badge {
           display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
-          background: var(--cb-pc); color: var(--cb-pi); font-size: .75em; font-weight: 800;
+          background: var(--cb-pc); color: var(--cb-pi); font-size: var(--cb-t-label, .75em); font-weight: var(--cb-w-label, 800);
           font-variant-numeric: tabular-nums; margin-bottom: 2px;
         }
         ${s} .cb-hs__meta {
-          font-size: calc(.75em * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-eyebrow-weight, 700); letter-spacing: calc(.1em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase;
+          font-size: calc(var(--cb-t-label, .75em) * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-w-label, 700); letter-spacing: calc(.1em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase;
           color: var(--cb-muted);
         }
-        ${s} .cb-hs__dTitle { font-size: calc(clamp(20px, 2.6vw, 28px) * var(--cb-h-scale, 1)); font-weight: var(--cb-h-weight, 700); letter-spacing: calc(-.015em + var(--cb-h-track, 0em)); line-height: calc(1.2 + var(--cb-h-leading, 0)); }
+        ${s} .cb-hs__dTitle { font-size: calc(var(--cb-t-sub, clamp(20px, 2.6vw, 28px)) * var(--cb-h-scale, 1)); font-weight: var(--cb-w-sub, 700); letter-spacing: calc(-.015em + var(--cb-h-track, 0em)); line-height: calc(1.2 + var(--cb-h-leading, 0)); }
         ${s} .cb-hs__dText { color: var(--cb-muted); }
-        ${s} .cb-hs__dLink { color: var(--cb-brand-ink, var(--cb-brand)); font-weight: 650; text-decoration: none; width: max-content; margin-top: 4px; }
+        ${s} .cb-hs__dLink { color: var(--cb-brand-ink, var(--cb-brand)); font-weight: var(--cb-w-strong, 650); text-decoration: none; width: max-content; margin-top: 4px; }
         ${s} .cb-hs__dLink:hover { text-decoration: underline; }
 
         /* Nothing checked — which a duplicated radio group would cause — still
