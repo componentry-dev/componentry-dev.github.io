@@ -5,9 +5,9 @@ editor. Pick a pattern, edit it live, and export self-contained HTML + CSS + Jav
 
 **No build step, no dependencies, no server.** Open `index.html` in a browser.
 
-**[Component catalog (PDF)](docs/Componentry-Component-Catalog.pdf)** — a 16-page handout
+**[Component catalog (PDF)](docs/Componentry-Component-Catalog.pdf)** — a 17-page handout
 for the web team: every block with a screenshot, what it is for and its main options,
-then the starter pages and template ideas. It covers the 44 blocks as of November 2026,
+then the starter pages and template ideas. It covers the 46 blocks as of December 2026,
 and its screenshots use sample copy rather than real Southwire content.
 
 ---
@@ -60,13 +60,13 @@ so the deploy that introduces it is the last one that can go stale.
 | Category | Component | Notes |
 |---|---|---|
 | **Heroes & Banners** | Parallax Banner | The photo moves slower than the page, so it seems to sit behind it, at a depth you set — or stays fixed while the page slides over it. Optional zoom in or out as you scroll, and a headline that fades, or fades and falls behind, as the banner leaves. Run by CSS scroll timelines, in step with the scroll, once a small script has checked the page: a wrapper set to `overflow-x: hidden` is a scroll container that never scrolls, and the timeline would freeze inside it and leave a black band across the banner, so there the script moves the photo itself. Where scripts are stripped the photo stays still rather than break. `transform`-based, so it works on iOS where `background-attachment: fixed` doesn't. For several banners that rotate with the same effect, use the Hero Slider |
-| | Hero Slider | Multiple banners that rotate, each for its own time if you set one. Any banner can have a background video in place of its photo, played the Video Hero's way — muted, looped, with the photo as its poster — and only while that banner is showing, and a logo or wordmark in place of its headline text. Styleable arrows and dots, including dots that fill as a progress bar; arrow keys; swipe and flick on touch. Dots work with no JS; autoplay and video always ship with a pause control. Carries the Parallax Banner's scroll effects too — the photo or video slower than the page or fixed, and the headline fading as it leaves — on every slide, from the same shared code; off until chosen. Its own slow zoom stands in for the scroll zoom |
+| | Hero Slider | Multiple banners that rotate, each for its own time if you set one. Any banner can have a background video in place of its photo, played the Video Hero's way — muted, looped, with the photo as its poster — and only while that banner is showing, and a logo or wordmark in place of its headline text. Styleable arrows and dots, including dots that fill as a progress bar; arrow keys; swipe and flick on touch. Dots work with no JS; autoplay and video always ship with a pause control. With the dots turned off, the arrows, swipe and rotation carry on without them. Opening a banner in the panel brings it up on the canvas and keeps it there while you edit it. Carries the Parallax Banner's scroll effects too — the photo or video slower than the page or fixed, and the headline fading as it leaves — on every slide, from the same shared code; off until chosen. Its own slow zoom stands in for the scroll zoom |
 | | Video Hero | Muted looping background video, poster fallback, pause control. For several videos, or videos and photos that rotate, use the Hero Slider |
 | | Split Hero | Copy + image, reversible, optional tick list |
 | | CTA Banner | Solid / gradient / image / tint backgrounds |
 | | Announcement Bar | A thin strip for a launch, a recall or a notice. Closing it is a checkbox and `:has()`, so it works where scripts are stripped; where they run, it stays closed for the rest of the visit, and a new message shows again |
 | | Footage in Type | A headline so large it becomes the picture, with a drifting sheen, a photograph or a muted video showing through the letters. The letters are cut out of a mask, so nothing depends on `background-clip: text`; if the photo or video fails, the letters fall back to a solid brand fill and still read. The words are on the heading as real text, and the cut-out is hidden from screen readers. Each line is sized to fill the width or set to one even size. Video ships with a pause control. Zero JS except that control |
-| **Content** | Card Grid | "Whole card clickable" via a pseudo-element, so text stays selectable. The link label can be a text link, a button or an outlined button, in the bottom left or right corner — drawn as a button but still the one link per card, so a keyboard user does not tab through two stops that go to the same place. *Image backdrop: None* and *Image fit: Show the whole image* put a transparent PNG straight onto the card, or onto nothing at all with the flat style. *Text over image* sets the words at the foot of the card on their own dark backdrop, sized to the text and fading out above it, so white text clears 4.5:1 even over a white photo; *Image tint* (dark or copper, at a strength you set) is a wash over the photo on top of that, and only a look |
+| **Content** | Card Grid | "Whole card clickable" via a pseudo-element, so text stays selectable. An optional eyebrow above the section title, and photos wide, square or portrait; with *Text over image*, portrait is the shape of the whole card. The link label can be a text link, a button or an outlined button, in the bottom left or right corner — drawn as a button but still the one link per card, so a keyboard user does not tab through two stops that go to the same place. *Image backdrop: None* and *Image fit: Show the whole image* put a transparent PNG straight onto the card, or onto nothing at all with the flat style. *Text over image* sets the words at the foot of the card on their own dark backdrop, sized to the text and fading out above it, so white text clears 4.5:1 even over a white photo; *Image tint* (dark or copper, at a strength you set) is a wash over the photo on top of that, and only a look |
 | | Feature Grid | Icon + title + blurb, four icon treatments |
 | | Stats Counter | Counts up on scroll via `IntersectionObserver` |
 | | Timeline | Alternating or single-column, staggered reveal |
@@ -1391,8 +1391,9 @@ test/
                         paint — the checks that would have caught the page below a
                         Parallax Banner turning bold, and the Hero Slider held to the same rules once it carries the same effect;
                         plays the slider's background video against a real clip,
-                        and runs its timing on a clock the test moves on exactly;
-                        256 assertions
+                        and runs its timing on a clock the test moves on exactly,
+                        with its dots and without them;
+                        264 assertions
   wysiwyg.html          Drives TinyMCE, GrapesJS, Quill and DOMPurify for real;
                         368 round-trips, then functionally probes what survives.
                         Structured data (JSON-LD) is left in the markup rather
@@ -1483,7 +1484,9 @@ test/
                         block ships with, ignores half a number, puts an emptied
                         box back, and lists only weights the font has. A value
                         changed from outside the panel moves its slider, but
-                        never a number being typed; 62 assertions
+                        never a number being typed. The canvas hears which
+                        list entry is open, once each time that changes;
+                        66 assertions
   place.html            Drives the real canvas with a pointer and scales and
                         moves an image by hand: the picture ends up under the
                         pointer, each drag lands on the setting it should, it
@@ -1491,8 +1494,10 @@ test/
                         and on 100%, and a corner pulled in the phone view
                         changes the phone alone. Then reads the exported
                         stylesheet at both widths with no canvas to help it,
-                        and checks none of the handles reach an export; 33
-                        assertions
+                        and checks none of the handles reach an export. Also
+                        that a banner opened in the panel comes up on the
+                        canvas, holds, and is still up after a rebuild with
+                        no flash of the first; 41 assertions
   gate.html             Asserts the password check opens for the right password
                         and nothing else: one letter short, a capital, a
                         tampered hash or cost, a malformed line. That the same
@@ -1592,6 +1597,11 @@ tools/
                         blocks will work there before you build a page in it
   set-password.html     Makes the line js/gate.js checks the password against.
                         Runs on your own machine; the password never leaves it
+  catalog/              Makes the PDF in docs/: shoot.js photographs every block
+                        through the real export, build.js lays the pages out and
+                        stops if a block has no write-up in content.js. Needs
+                        Playwright, which nothing else here does:
+                        node tools/catalog/shoot.js && node tools/catalog/build.js
   us-map/build.js       Regenerates the Territory Map's state outlines from us-atlas's
                         states-albers-10m.json: shared borders simplified once, so
                         neighbouring states still meet, then written as compact
@@ -1603,7 +1613,7 @@ copy it fetched ten minutes ago — which is how one intermittent carousel failu
 survived two rounds of "fixes" that were never actually running.
 ```
 
-**Seventeen harnesses, 1,168 assertions**, plus two that report coverage rather than a count:
+**Seventeen harnesses, 1,188 assertions**, plus two that report coverage rather than a count:
 `gallery.html` builds all 46 through the real export path, and `degrade.html` judges all 46
 under six separate CSS failures. Every one is green at the build in `version.txt`.
 
@@ -1676,6 +1686,11 @@ A block whose image can be moved by hand adds `place`: the selectors for its fra
 image, the custom properties holding scale and position, `at(props)` for where the settings
 put it at each width, and `set(props, drop)` to turn a drop into settings. The canvas does
 the rest. The Image block in `js/components/media.js` is the one to copy.
+
+A block that shows its list one entry at a time adds `shows: { list, pick }`: the list's
+key, and a selector for the radio inputs that choose an entry. Opening an entry in the panel
+then brings it up on the canvas and holds it there, rebuilds included. The Hero Slider does
+this.
 
 **Rules for `render`:**
 

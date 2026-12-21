@@ -476,7 +476,7 @@ CB.Inspector = (function () {
 
   /* ---------------------------------------------------------- list editor */
 
-  function listEditor(field, props, onInput, rerenderList) {
+  function listEditor(field, props, onInput, onOpen) {
     var box = el('div', 'fld fld--list');
 
     var head = el('div', 'list__head');
@@ -498,6 +498,18 @@ CB.Inspector = (function () {
       Object.keys(openRows).forEach(function (k) {
         if (k.indexOf(field.k + ':') === 0) delete openRows[k];
       });
+    }
+
+    /* Which entry is open, or -1, told to whoever asked each time it changes. */
+    var told = -1;
+    function tellOpen() {
+      var at = -1;
+      Object.keys(openRows).forEach(function (k) {
+        if (k.indexOf(field.k + ':') === 0) at = +k.slice(field.k.length + 1);
+      });
+      if (at === told) return;
+      told = at;
+      if (onOpen) onOpen(field.k, at);
     }
 
     /* An entry named by formatted text is named by its first words as they
@@ -566,6 +578,7 @@ CB.Inspector = (function () {
             openRows[rowKey] = true;
             row.scrollIntoView({ block: 'nearest' });
           } else delete openRows[rowKey];
+          tellOpen();
         });
 
         var acts = el('div', 'lrow__acts');
@@ -628,6 +641,7 @@ CB.Inspector = (function () {
         rows.appendChild(row);
       });
       syncAdd();
+      tellOpen();
     }
     var add = null;
     paint();
@@ -1312,6 +1326,7 @@ CB.Inspector = (function () {
      their folds apart. opts.fold 'settings' starts settings sections folded;
      without it every section starts open. opts.defaults is what "changed" is
      measured from, where the schema's own values are not the defaults.
+     opts.onOpen(key, i) hears which entry of a list is open, -1 for none.
      Returns { filter(q) } for a search box, which shows only the fields whose
      label (or section) matches. */
   function render(host, def, props, onChange, opts) {
@@ -1368,7 +1383,7 @@ CB.Inspector = (function () {
 
       var node;
       if (field.t === 'list') {
-        node = listEditor(field, props, changed);
+        node = listEditor(field, props, changed, opts.onOpen);
       } else if (field.t === 'grid') {
         node = gridEditor(field, props, changed, def);
       } else if (field.t === 'type') {

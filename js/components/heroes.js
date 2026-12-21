@@ -640,6 +640,8 @@
     category: CAT,
     icon: '⧉',
     blurb: 'Multiple banners that rotate, each with a photo or a background video like the Video Hero\'s, with styleable arrows and dots and swipe on touch screens, and the Parallax Banner\'s scroll effects if you want them. Dots work with no JavaScript; autoplay and arrows are added by script, and autoplay and video never ship without a pause control.',
+    /* Opening a banner in the panel brings it up on the canvas. */
+    shows: { list: 'items', pick: '.cb-hsl__radio' },
     props: [
       { t: 'section', label: 'Slides' },
       {
@@ -691,7 +693,7 @@
       { k: 'kenBurns', t: 'toggle', label: 'Slow zoom on the active slide', value: false }
     ].concat(scrollEffectProps('none', false), [
       { t: 'section', label: 'Controls' },
-      { k: 'dots', t: 'toggle', label: 'Dots', value: true, help: 'The only control that works without JavaScript — leave this on.' },
+      { k: 'dots', t: 'toggle', label: 'Dots', value: true, help: 'The only control that works without JavaScript. With them off, a page that strips scripts shows the first banner and nothing more.' },
       { k: 'arrows', t: 'toggle', label: 'Arrows', value: true },
       { k: 'counter', t: 'toggle', label: 'Slide counter', value: false },
       {
@@ -891,16 +893,20 @@
           </div>`);
       }).join('\n');
 
-      /* Dots are radios, so choosing a slide needs no JavaScript at all. */
-      var dots = p.dots ? c.dedent(`
-        <fieldset class="cb-hsl__dots">
+      /* Dots are radios, so choosing a slide needs no JavaScript at all. The
+         radios are also where the slider keeps which banner is up, for the
+         stylesheet and the script alike, so with the dots off they stay in the
+         markup and are only not shown. Left out, as they once were, the arrows
+         had nothing to move and the rotation never started. */
+      var dots = c.dedent(`
+        <fieldset class="cb-hsl__dots"${p.dots ? '' : ' hidden'}>
           <legend class="cb-sr">Choose a slide</legend>
 ${items.map(function (it, i) {
   return '          <label class="cb-hsl__dot"><input class="cb-hsl__radio" type="radio" name="' + c.attr(group) +
     '" data-i="' + i + '"' + (i === 0 ? ' checked' : '') + '><span class="cb-hsl__dotMark" aria-hidden="true"></span>' +
     '<span class="cb-sr">Slide ' + (i + 1) + (it.title ? ': ' + c.attr(String(it.title).split('\n')[0]) : '') + '</span></label>';
 }).join('\n')}
-        </fieldset>`) : '';
+        </fieldset>`);
 
       /* Hidden in the markup until scripts run, so they never sit there as dead
          controls where <script> has been stripped. */
@@ -1091,7 +1097,7 @@ ${c.indent(slides, 12)}
         ${s} .cb-hsl__play[data-playing="0"] .cb-hsl__playIcon { clip-path: polygon(0 0, 100% 50%, 0 100%); width: 12px; }
 
         ${s} .cb-hsl__dots {
-          display: flex; gap: 9px; border: 0; padding: 0; margin: 0; min-inline-size: 0;
+          display: ${p.dots ? 'flex' : 'none'}; gap: 9px; border: 0; padding: 0; margin: 0; min-inline-size: 0;
         }
         ${s} .cb-hsl__dot { display: grid; place-items: center; cursor: pointer; position: relative; }
         /* 44px target regardless of how small the dot is drawn. */
