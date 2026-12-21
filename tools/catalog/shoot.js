@@ -13,6 +13,12 @@ const OUT = path.join(BASE, 'shots');
 const only = process.argv.slice(2);
 const PHONES = ['hero-slider', 'card-grid', 'calculator', 'territory-map'];
 const WITH = { announcement: 'hero-slider', 'jump-links': 'split-hero' };
+/* Full-width banners are shown tall enough to fill the frame. At their own
+   height the bands above and below never quite matched the photo's edges. */
+const FILL = {
+  'hero-slider': { height: 800 }, 'parallax-banner': { height: 800 }, 'video-hero': { height: 800 },
+  'cta-banner': { pad: 300 }
+};
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -22,7 +28,7 @@ const WITH = { announcement: 'hero-slider', 'jump-links': 'split-hero' };
   const meta = {};
 
   async function shoot(id, width, height, file) {
-    const html = await ctl.evaluate(([id, samples, pair]) => {
+    const html = await ctl.evaluate(([id, samples, pair, fill]) => {
       const ph = { '@ph': CB.ph(1600, 900, '', '#96694c', '#2b241f'), '@ph2': CB.ph(1600, 900, '', '#3a332d', '#12100e'), '@ph3': CB.ph(1600, 900, '', '#c9a27f', '#6f4c37') };
       function fix(v) {
         if (ph[v]) return ph[v];
@@ -32,14 +38,15 @@ const WITH = { announcement: 'hero-slider', 'jump-links': 'split-hero' };
       }
       function props(id) {
         const d = CB.get(id);
-        const p = Object.assign(CB.defaults(d), CBProbe.sampleFor(id), fix(samples[id] || {}));
+        const p = Object.assign(CB.defaults(d), CBProbe.sampleFor(id), fix(samples[id] || {}), fill[id]);
+        Object.keys(fill[id] || {}).forEach(k => { if (!d.props.some(f => f.k === k)) throw new Error(id + ' has no setting called ' + k); });
         if (p.posterAll) { p.items = p.items.map(it => Object.assign({}, it, { poster: p.posterAll })); delete p.posterAll; }
         return p;
       }
       const inst = [{ uid: 'u1', cls: 'cb-' + id + '-cat1', type: id, props: props(id) }];
       if (pair) inst.push({ uid: 'u2', cls: 'cb-' + pair + '-cat2', type: pair, props: props(pair) });
       return CB.Export.fullDocument(CB.Export.parts(inst, CB.DEFAULT_TOKENS, {}), {});
-    }, [id, SAMPLES, width > 600 ? WITH[id] : null]);
+    }, [id, SAMPLES, width > 600 ? WITH[id] : null, width > 600 ? FILL : {}]);
     const ctx = await b.newContext({ viewport: { width, height }, reducedMotion: 'reduce', colorScheme: 'light' });
     const p = await ctx.newPage();
     // Nothing from video hosts: every video block here has its own poster.

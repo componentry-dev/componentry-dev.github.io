@@ -196,10 +196,10 @@ h4 { font-size: 10pt; font-weight: 700; margin: 0.24in 0 0.1in; }
 .badge i, .glance li i, .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--copper); }
 
 /* cover */
-.cover { background: var(--ink); color: #fff; padding: 0.8in 0.75in; display: flex; flex-direction: column; }
+.cover { background: var(--ink); color: #fff; padding: 0.62in 0.75in 0.55in; display: flex; flex-direction: column; }
 .cover .kicker { font-size: 9pt; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #c9a27f; }
-.cover h1 { font-size: 54pt; font-weight: 800; line-height: .98; letter-spacing: -.035em; margin-top: 0.16in; }
-.cover .lede { font-size: 14pt; color: #d6cdc4; margin-top: 0.22in; max-width: 5.4in; line-height: 1.4; }
+.cover h1 { font-size: 48pt; font-weight: 800; line-height: .98; letter-spacing: -.035em; margin-top: 0.16in; }
+.cover .lede { font-size: 14pt; color: #d6cdc4; margin-top: 0.18in; line-height: 1.4; }
 .collage { margin-top: 0.38in; display: grid; grid-template-columns: 1fr 1fr; gap: 0.16in; }
 .collage .shot { border-radius: 8px; border: 1px solid #3a332d; }
 .cover-foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 9pt; color: #a99c90; border-top: 1px solid #3a332d; padding-top: 10px; }
@@ -276,10 +276,10 @@ h4 { font-size: 10pt; font-weight: 700; margin: 0.24in 0 0.1in; }
   const font = await p.evaluate(() => document.fonts.check('700 12px "Open Sans"'));
   // Nothing may spill past a page: compare each page's content to its box.
   const spill = await p.evaluate(() => Array.from(document.querySelectorAll('.page')).map((pg, i) => {
-    const r = pg.getBoundingClientRect(), foot = pg.querySelector('footer');
-    const limit = foot ? foot.getBoundingClientRect().top - 4 : r.bottom;
+    const r = pg.getBoundingClientRect(), foot = pg.querySelector('footer, .cover-foot');
+    const limit = foot ? foot.getBoundingClientRect().top - (foot.matches('footer') ? 4 : 16) : r.bottom;
     let worst = 0;
-    pg.querySelectorAll('.row, .shared, .ideas, .start, .legend, .glance, .starters, .phones').forEach(el => { worst = Math.max(worst, el.getBoundingClientRect().bottom - limit); });
+    pg.querySelectorAll('.collage, .row, .shared, .ideas, .start, .legend, .glance, .starters, .phones').forEach(el => { worst = Math.max(worst, el.getBoundingClientRect().bottom - limit); });
     return worst > 0 ? (i + 1) + ': ' + Math.round(worst) + 'px' : null;
   }).filter(Boolean));
   await p.pdf({ path: PDF, width: '8.5in', height: '11in', printBackground: true, preferCSSPageSize: true });
