@@ -572,6 +572,7 @@
     var find = $('#inspFind');
 
     if (!inst) {
+      showEntry(null);
       title.textContent = 'Properties';
       sub.textContent = 'Nothing selected';
       host.innerHTML = '<p class="rail__empty">Select a component on the canvas — or in the Layers tab — to edit it.</p>';
@@ -582,6 +583,7 @@
     }
 
     var def = CB.get(inst.type);
+    showEntry(null);
     title.textContent = def.name;
     sub.textContent = def.category;
 
@@ -597,7 +599,12 @@
       showPlace(inst, def);
       refreshPreview();
       renderLayersLabelsOnly();
-    }, { panel: 'props', fold: 'settings' });
+    }, {
+      panel: 'props', fold: 'settings',
+      onOpen: function (key, i) {
+        if (def.shows && def.shows.list === key) showEntry(i < 0 ? null : { uid: inst.uid, pick: def.shows.pick, i: i });
+      }
+    });
 
     find.parentNode.hidden = false;
     /* A different block starts at its top with no search. The same block drawn
@@ -794,6 +801,7 @@
       canvas: canvasMode,
       outline: true,
       selected: state.selected,
+      show: showing,
       names: state.instances.reduce(function (m, i) {
         m[i.uid] = (CB.get(i.type) || {}).name || i.type;
         return m;
@@ -840,6 +848,17 @@
     }
     /* Letting go is the end of the edit, so undo can take it back at once. */
     if (v.done) pushHistory();
+  }
+
+  /* The list entry open in the panel, for a block that shows its entries one at
+     a time and says so (shows, in its definition). The canvas brings that entry
+     up and keeps it up while it is being edited, rebuilds included, instead of
+     starting again at the first one. Closing the entry lets the block go. */
+  var showing = null;
+  function showEntry(next) {
+    var was = showing;
+    showing = next;
+    if (next || was) motion({ cbShow: next || { uid: was.uid, pick: was.pick, i: -1 } });
   }
 
   function showPlace(inst, def) {
@@ -900,6 +919,8 @@
     if (!w) return;
     if (previewScroll) w.postMessage({ cbRestore: previewScroll }, '*');
     w.postMessage({ cbHighlight: state.selected }, '*');
+    // An entry opened while this was still loading.
+    if (showing) w.postMessage({ cbShow: showing }, '*');
   });
 
   /* ------------------------------------------------------------ export */

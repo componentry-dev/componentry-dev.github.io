@@ -161,6 +161,23 @@ window.addEventListener('load', function () {
   openRows = [].map.call(host.querySelectorAll('.lrow'), function (r) { return r.classList.contains('is-open') ? 1 : 0; }).join('');
   check('a new banner opens on its own', openRows, '0001');
 
+  // --- the canvas is told which entry is open --------------------------------
+  var heard = [];
+  I.render(host, { props: CB.fields(CB.get('hero-slider')) }, CB.hydrate(CB.get('hero-slider'), {}), function () {},
+           { panel: 'props', fold: 'settings', onOpen: function (k, i) { heard.push(k + i); } });
+  check('drawing the panel opens nothing, and says nothing', heard.join(' '), '');
+  toggles = host.querySelectorAll('.lrow__toggle');
+  toggles[1].click();
+  toggles[2].click();
+  toggles[2].click();
+  check('opening, switching and closing a banner are each told once', heard.join(' '), 'items1 items2 items-1');
+  heard = [];
+  host.querySelector('.list__add').click();
+  check('and so is adding one', heard.join(' '), 'items3');
+  heard = [];
+  host.querySelectorAll('.lrow__act[title="Delete"]')[3].click();
+  check('and deleting it', heard.join(' '), 'items-1');
+
   // --- a list with a limit, named by formatted text -------------------------
   var ap = CB.hydrate(CB.get('article'), {});
   ap.columns = 'set';

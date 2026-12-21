@@ -251,6 +251,25 @@ CB.Export = (function () {
     var shared = instances.length > 1;
     if (shared) css.push(CB.sharedCss(tokens));
 
+    /* Brings up one entry of a block that shows them one at a time, and keeps
+       it up: focus inside is what already holds a slider still, so the canvas
+       borrows that rather than having a second way to stop one. Entry -1 lets
+       go. Defined ahead of the blocks because the one wanted on load is chosen
+       as its markup arrives, before the first entry has been drawn. */
+    var show = opts.show && JSON.stringify(opts.show).replace(/</g, '\\u003c');
+    var showEntry = '<script>' + CB.dedent(`
+      function cbShowEntry(d) {
+        var pv = Array.prototype.filter.call(document.querySelectorAll(".cb-pv"), function (n) { return n.getAttribute("data-uid") === d.uid; })[0];
+        var picks = pv ? pv.querySelectorAll(d.pick) : [];
+        if (!picks.length) return;
+        var pick = picks[d.i];
+        if (pick && !pick.checked) {
+          pick.checked = true;
+          pick.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        picks[0].dispatchEvent(new Event(pick ? "focusin" : "focusout", { bubbles: true }));
+      }`) + '<\/script>';
+
     instances.forEach(function (inst) {
       var out = CB.build(inst, tokens, { omitBase: shared });
       // A plain block wrapper: layout-neutral, but gives the preview something
@@ -261,7 +280,8 @@ CB.Export = (function () {
           frame: place.frame, image: place.image, vars: place.vars, at: place.at(Object.assign(CB.defaults(CB.get(inst.type)), inst.props))
         })) + '"' : '') +
         ' data-name="' + CB.attr(names[inst.uid] || '') + '"' +
-        (inst.uid === opts.selected ? ' data-selected' : '') + '>' + out.html + '</div>');
+        (inst.uid === opts.selected ? ' data-selected' : '') + '>' + out.html + '</div>' +
+        (show && opts.show.uid === inst.uid ? '<script>cbShowEntry(' + show + ');<\/script>' : ''));
       if (out.css) css.push(out.css);
       if (out.js) js.push(out.js);
     });
@@ -338,7 +358,9 @@ CB.Export = (function () {
           });
         }
         if (typeof d.cbRestore === "number") window.scrollTo(0, d.cbRestore);
+        if (d.cbShow) cbShowEntry(d.cbShow);
       });
+      ${show ? 'cbShowEntry(' + show + ');' : ''}
 
       /* Report scroll so the editor can hold position across preview rebuilds. */
       var lastY = -1;
@@ -569,6 +591,7 @@ CB.Export = (function () {
         return (split.imports ? split.imports + '\n' : '') + chrome + '\n' + split.body;
       })() + '</style>',
       '</head><body>',
+      showEntry,
       body,
       '<script>' + js.join('\n') + '\n' + bridge + '<\/script>',
       '</body></html>'

@@ -5,3 +5,6 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Pictures and page proofs the catalog is built from; the PDF is what is kept
+tools/catalog/out/

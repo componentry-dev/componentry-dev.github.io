@@ -191,6 +191,35 @@ window.addEventListener('load', async function () {
   var out = CB.Export.embed(CB.Export.parts([inst], T), {});
   check('none of it reaches an export', /cb-hand|data-place|cbPlace|postMessage|<script/.test(out), false);
 
+  // --- the banner open in the panel, on the canvas ------------------------------
+  var slider = { uid: 'hs', cls: 'cb-hs', type: 'hero-slider', props: Object.assign(CB.defaults(CB.get('hero-slider')), { dots: false }) };
+  var pickOf = CB.get('hero-slider').shows.pick;
+  async function canvas(opts, list) {
+    await new Promise(function (r) { frame.onload = r; frame.srcdoc = CB.Export.previewDoc(list || [slider], T, Object.assign({ outline: true, selected: 'hs' }, opts)); });
+    await wait(60);
+  }
+  /* What is drawn, not what is checked: a banner still fading in is not up yet. */
+  function up() {
+    return [].map.call(frame.contentDocument.querySelectorAll('.cb-hsl__slide'), function (n) { return Math.round(+getComputedStyle(n).opacity * 10); }).join();
+  }
+  function held() { return $('.cb-hsl').hasAttribute('data-cb-held'); }
+  async function show(i) { frame.contentWindow.postMessage({ cbShow: { uid: 'hs', pick: pickOf, i: i } }, '*'); await wait(900); }
+  await canvas({});
+  check('a slider starts on its first banner, free to rotate', up() + ' ' + held(), '10,0,0 false');
+  await show(1);
+  check('opening the second brings it up and holds it there', up() + ' ' + held(), '0,10,0 true');
+  await show(-1);
+  check('closing it lets the slider go from where it is', up() + ' ' + held(), '0,10,0 false');
+  await canvas({ show: { uid: 'hs', pick: pickOf, i: 2 } });
+  check('a rebuilt canvas is already on the open banner, with no fade from the first', up() + ' ' + held(), '0,0,10 true');
+  await show(7);
+  check('a banner that is not there yet changes nothing', up().split(',')[2], '10');
+  await canvas({ show: { uid: 'gone', pick: pickOf, i: 2 } });
+  check('nor does one on a block that has gone', up() + ' ' + held(), '10,0,0 false');
+  await canvas({}, []);
+  check('an empty canvas still says so', /Nothing on the canvas yet/.test(frame.contentDocument.body.textContent), true);
+  check('and an export carries none of it', /cbShow/.test(CB.Export.embed(CB.Export.parts([slider], T), {})), false);
+
   document.getElementById('out').textContent = log.join('\n');
   var bar = document.getElementById('bar');
   bar.className = 'bar ' + (fail ? 'bad' : 'ok');

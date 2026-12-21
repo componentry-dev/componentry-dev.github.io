@@ -17,6 +17,7 @@
     blurb: 'Responsive card deck. Uses the "one link, whole card clickable" pattern so text stays selectable and screen readers hear a single link.',
     props: [
       { t: 'section', label: 'Heading' },
+      { k: 'eyebrow', t: 'text', label: 'Eyebrow', value: '', help: 'A short line in small capitals above the section title. Each card has its own, under Cards.' },
       { k: 'title', t: 'text', label: 'Section title', value: 'From the journal' },
       { k: 'sub', t: 'textarea', label: 'Section intro', value: 'Notes on design systems, performance and the web platform.' },
 
@@ -43,7 +44,7 @@
       { t: 'section', label: 'Layout' },
       { k: 'cols', t: 'range', label: 'Columns (desktop)', min: 1, max: 4, step: 1, value: 3 },
       { k: 'gap', t: 'range', label: 'Gap', min: 8, max: 48, step: 4, unit: 'px', value: 24 },
-      { k: 'ratio', t: 'select', label: 'Image ratio', value: '4/3', options: [['16/9', '16 : 9'], ['4/3', '4 : 3'], ['1/1', 'Square'], ['3/2', '3 : 2'], ['none', 'No image']] },
+      { k: 'ratio', t: 'select', label: 'Image ratio', value: '4/3', options: [['16/9', '16 : 9'], ['4/3', '4 : 3'], ['1/1', 'Square'], ['3/2', '3 : 2'], ['4/5', 'Portrait 4 : 5'], ['none', 'No image']] },
 
       { t: 'section', label: 'Style' },
       { k: 'variant', t: 'select', label: 'Card style', value: 'elevated', options: [['elevated', 'Elevated'], ['outline', 'Outlined'], ['flat', 'Flat / borderless'], ['overlay', 'Text over image']],
@@ -143,8 +144,8 @@
       var html = c.dedent(`
         <section class="${c.cls} cb-cg">
           <div class="cb-wrap">
-            ${(p.title || p.sub) ? `<header class="cb-cg__head">
-              ${p.title ? '<h2 class="cb-cg__title">' + c.rich(p.title) + '</h2>' : ''}
+            ${(p.eyebrow || p.title || p.sub) ? `<header class="cb-cg__head">
+              ${p.eyebrow ? '<p class="cb-cg__eyebrow">' + c.esc(p.eyebrow) + '</p>\n              ' : ''}${p.title ? '<h2 class="cb-cg__title">' + c.rich(p.title) + '</h2>' : ''}
               ${p.sub ? '<p class="cb-cg__sub">' + c.rich(p.sub) + '</p>' : ''}
             </header>` : ''}
             <ul class="cb-cg__grid">
@@ -168,7 +169,10 @@
         overlay: `
           ${s} .cb-cg__inner { background: var(--cb-deep, #141210); border: 1px solid transparent; min-height: 400px; justify-content: flex-end; }
           ${s} .cb-cg__media { position: absolute; inset: 0; background: var(--cb-deep, #141210); }
-          ${s} .cb-cg__media img { height: 100%; }
+          ${s} .cb-cg__media img { height: 100%; }${p.ratio === '4/5' ? `
+          /* The photo is the whole card here, so portrait is the card's shape.
+             It still grows if the words need more room than that. */
+          ${s} .cb-cg__inner { aspect-ratio: 4 / 5; min-height: 0; }` : ''}
           ${tintCss}
           ${s} .cb-cg__x { color: var(--cb-on-dark-muted, rgba(255,255,255,.82)); }
           ${s} .cb-cg__meta { color: var(--cb-on-dark-muted, rgba(255,255,255,.7)); }
@@ -179,7 +183,12 @@
 
       var css = `
         ${s}.cb-cg { background: ${c.bg(p)}; padding-block: ${c.num(p.pad, 80)}px; }
-        ${s} .cb-cg__head { margin-bottom: 34px; max-width: 660px; }
+        ${s} .cb-cg__head { margin-bottom: 34px; max-width: 660px; }${p.eyebrow ? `
+        ${s} .cb-cg__eyebrow {
+          font-size: calc(var(--cb-t-label, .75em) * var(--cb-eyebrow-scale, 1)); font-weight: var(--cb-w-label, 700);
+          letter-spacing: calc(.12em + var(--cb-eyebrow-track, 0em)); text-transform: uppercase;
+          color: var(--cb-brand-ink, var(--cb-brand)); margin-bottom: 12px;
+        }` : ''}
         ${s} .cb-cg__title { font-size: calc(var(--cb-t-title, clamp(26px, 3.6vw, 38px)) * var(--cb-h-scale, 1)); font-weight: var(--cb-w-title, 800); letter-spacing: calc(-.02em + var(--cb-h-track, 0em)); line-height: calc(1.15 + var(--cb-h-leading, 0)); }
         ${s} .cb-cg__sub { color: var(--cb-muted); margin-top: 10px; }
         ${s} .cb-cg__grid {
